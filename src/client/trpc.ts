@@ -14,7 +14,8 @@ const onError = (error: unknown) => {
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError }),
   // Küçük uygulama: her değişiklikten sonra açık sorgular yenilenir.
-  mutationCache: new MutationCache({ onError, onSuccess: () => queryClient.invalidateQueries() }),
+  // Kaydetme hatasında yönlendirme yok: oturum bitmişse bile yazılan metin ekranda kalır.
+  mutationCache: new MutationCache({ onSuccess: () => queryClient.invalidateQueries() }),
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 

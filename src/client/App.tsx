@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Menu, Moon, Sun } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Route, Switch, useLocation } from 'wouter';
 import { onSubmit } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,15 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
   const open = openAt === path;
   const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: () => location.assign('/login') }));
 
+  // Sayfa değişince başa dön ve odağı içeriğe taşı (klavye ve ekran okuyucu için).
+  const shown = useRef(path);
+  useEffect(() => {
+    if (shown.current === path) return;
+    shown.current = path;
+    scrollTo(0, 0);
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [path]);
+
   const links: [string, string][] = [
     ['/', 'Səhifələr'],
     ['/recent', 'Son dəyişikliklər'],
@@ -58,12 +67,13 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
           >
             <Menu />
           </Button>
-          <div id="nav" className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-2 md:flex md:w-auto md:flex-1 md:flex-row md:items-center`}>
-            <nav aria-label="Əsas" className="flex flex-col gap-1 md:flex-row md:gap-4">
+          {/* Geniş ekranda: üst satırda arama ve hesap, altında menü. */}
+          <div id="nav" className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-3 md:contents`}>
+            <nav aria-label="Əsas" className="flex flex-col gap-1 md:order-last md:w-full md:flex-row md:flex-wrap md:gap-x-5">
               {links.map(([href, label]) => (
                 <Link
                   key={href} href={href} aria-current={path === href ? 'page' : undefined}
-                  className="py-1 hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                  className="py-1 whitespace-nowrap hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-primary"
                 >
                   {label}
                 </Link>
@@ -83,7 +93,7 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-6xl p-4 md:py-8">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl p-4 outline-none md:py-8">{children}</main>
     </>
   );
 }

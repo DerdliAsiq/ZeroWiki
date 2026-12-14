@@ -26,7 +26,9 @@ export const router = t.router;
 export const publicProcedure = t.procedure;
 
 export const sessionProcedure = publicProcedure.use(({ ctx, next }) => {
-  if (!ctx.user) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Daxil olun' });
+  if (!ctx.user) {
+    throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Sessiyanız bitib. Yazdığınız itməsin deyə yeni vərəqdə daxil olub yenidən cəhd edin.' });
+  }
   return next({ ctx: { ...ctx, user: ctx.user } });
 });
 

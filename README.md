@@ -1,0 +1,87 @@
+# ZeroWiki
+
+Siber güvenlik öğrenci kulübü için üyelere özel wiki. Site metinleri Azerbaycanca.
+
+## Roller
+
+| Rol | Yapabildikleri |
+|---|---|
+| Tələbə (student) | Okur; yeni sayfa ve değişiklik önerir; önerilerinin durumunu görür, bekleyeni geri çeker |
+| Mentor | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir |
+| Admin | Mentorun yaptıkları; üyeleri onaylar, rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
+
+Kayıt herkese açıktır; hesap admin onaylayana kadar giriş yapamaz.
+
+## Gereksinimler
+
+- Node.js 26 (en az 24) ve pnpm 12
+- PostgreSQL sunucu programları (`initdb`, `pg_ctl`, `psql`, `createdb`). Arch: `sudo pacman -S postgresql`
+
+## Yerel kurulum
+
+```bash
+pnpm install
+pnpm db:local          # .pg/ altında, yalnız 127.0.0.1:5433'te parolasız geliştirme veritabanı
+cp .env.example .env
+pnpm db:migrate
+```
+
+İlk admin için `.env` dosyasında `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` satırlarını doldurun, sonra:
+
+```bash
+pnpm admin:create
+```
+
+Ardından bu üç satırı `.env` dosyasından silin. Aynı komut, kilitlenen bir admin hesabını da kurtarır.
+
+```bash
+pnpm dev               # http://localhost:3000
+```
+
+Veritabanını durdurmak için: `sh scripts/db-local.sh stop`
+
+## Komutlar
+
+| Komut | İş |
+|---|---|
+| `pnpm check` | Tip denetimi |
+| `pnpm test` | Testler. `zerowiki_test` veritabanını **siler ve yeniden kurar**; yalnız yerel `_test` adında çalışır |
+| `pnpm build` | Arayüzü derler |
+| `pnpm start` | Üretim modunda sunar (önce `pnpm build`) |
+
+## Yayın: Supabase + Render
+
+Aşağıdaki adımların 2. ve 3. maddeleri **canlı veritabanına yazar**.
+
+1. **Supabase:** bu wiki için ayrı bir proje açın. "Connect" ekranından **Session pooler** bağlantı adresini alın ve sonuna `?sslmode=require` ekleyin. Doğrudan bağlantı adresi IPv6 kullandığı için Render'dan erişilemeyebilir.
+2. **Render:** yeni bir "Web Service" oluşturun.
+   - Build command: `pnpm install --frozen-lockfile --prod=false && pnpm build && pnpm db:migrate`
+   - Start command: `pnpm start`
+   - Ortam değişkenleri: `DATABASE_URL` (1. maddedeki adres), `NODE_ENV=production`
+   - `pnpm` bulunamazsa build komutunun başına `npm install -g pnpm@12 &&` ekleyin.
+3. **İlk admin:** kendi bilgisayarınızda `.env` içindeki `DATABASE_URL` değerini geçici olarak canlı adresle değiştirip `pnpm admin:create` çalıştırın, sonra `.env` dosyasını eski hâline getirin.
+
+### Yayından sonra mutlaka kontrol edin
+
+- **Supabase → Advisors → Security:** hata olmamalı. "RLS enabled, no policy" bilgisi beklenen durumdur. İsterseniz Data API'yi ayarlardan tamamen kapatın; uygulama onu kullanmaz.
+- **Deneme sınırı:** bir ağdan aynı e-postayla 5 yanlış giriş yapın, sonra **başka bir ağdan** (ör. telefon verisi) doğru şifreyle girin. Girebiliyorsanız istemci IP'si doğru okunuyor. Giremiyorsanız herkes tek IP gibi görünüyordur: `src/server/app.ts` içindeki `trust proxy` değeri artırılmalı.
+- Giriş HTTPS üzerinde çalışmalı; çıkış yapınca oturum kapanmalı.
+
+## Güvenlik ve sınırlar
+
+Hepsi sunucuda zorlanır: sayfa 50 KB, sayfa başına son 20 sürüm, öğrenci başına 5 bekleyen öneri, toplam 500 sayfa. Sonuçlanmış önerilerden öğrenci başına son 20'si saklanır.
+
+- Markdown'da ham HTML işlenmez, resim gösterilmez; bağlantılar yalnız `http`, `https`, `/p/<no>` ve sayfa içi çapa.
+- Şifreler bcrypt; en az 12 karakter, en çok 72 bayt, harf ve rakam. Girişte 15 dakikada 5 hatalı deneme.
+- Oturum 7 gün; `HttpOnly`, `Secure`, `SameSite=Strict` çerez.
+- Her tabloda RLS açık, `anon` ve `authenticated` yetkisiz. Uygulama tablo sahibi olarak bağlanır; asıl yetki denetimi sunucu uçlarındadır.
+- CSP'de betikler yalnız kendi kaynağından. Onay pencereleri `<style>` eklediği için `style-src` içinde `'unsafe-inline'` vardır.
+
+## Bilinen sınırlar
+
+- Deneme sayaçları bellektedir: sunucu yeniden başlayınca sıfırlanır; birden fazla sunucu örneğinde paylaşılmaz.
+- Kaydedilmemiş yazı varken bağlantıya tıklama ve sekme kapatma sorulur; tarayıcının **geri** düğmesi ve üstteki arama kutusu sorulmaz.
+- Arama kelime parçası eşleştirir; yazım hatasını tolere etmez.
+- En kötü durumda (500 sayfa × 20 sürüm × 50 KB) 500 MB sınırına ulaşılır; admin panelindeki göstergeyi izleyin.
+- Ücretsiz planlarda Render boşta uyur, Supabase uzun süre kullanılmayan projeyi duraklatır.
+- Yedekleme bu projede yoktur; Supabase'in yedek seçeneklerini kontrol edin.

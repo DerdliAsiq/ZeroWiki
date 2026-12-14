@@ -170,12 +170,24 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
   const categoryField = useId();
   const dirty = draft.title !== initial.title || draft.content !== initial.content || draft.categoryId !== initial.categoryId;
 
-  // Kaydedilmemiş yazı sekme kapatılırken kaybolmasın.
+  // Kaydedilmemiş yazı kaybolmasın: sekme kapatılırken veya başka sayfaya giden bağlantıda sorulur.
+  // shortcut: tarayıcının geri düğmesi sorulmaz; gerekirse taslak sessionStorage'da saklanmalı.
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const leave = (e: MouseEvent) => {
+      const link = (e.target as Element).closest('a[href]:not([target], [href^="#"])');
+      if (link && !confirm('Saxlanmamış dəyişikliklər itəcək. Səhifədən çıxılsın?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     addEventListener('beforeunload', warn);
-    return () => removeEventListener('beforeunload', warn);
+    document.addEventListener('click', leave, true);
+    return () => {
+      removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', leave, true);
+    };
   }, [dirty]);
 
   return (

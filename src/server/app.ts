@@ -13,7 +13,14 @@ export function createApp() {
     app.set('trust proxy', 1); // Render'ın vekili: gerçek istemci IP'si
     app.use(helmet({
       contentSecurityPolicy: {
-        directives: { 'style-src': ["'self'"], 'font-src': ["'self'"], 'img-src': ["'self'", 'data:'], 'frame-ancestors': ["'none'"] },
+        directives: {
+          // Onay pencerelerinin kaydırma kilidi <style> ekler ve içeriği ekrana göre değişir (hash verilemez).
+          // Betikler yalnız kendi kaynağımızdan; sayfa içeriğinden HTML/stil hiç işlenmez.
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'font-src': ["'self'"],
+          'img-src': ["'self'", 'data:'],
+          'frame-ancestors': ["'none'"],
+        },
       },
     }));
   }

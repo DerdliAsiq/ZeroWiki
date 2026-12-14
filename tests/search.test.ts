@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { LIMITS } from '../src/shared/rules.ts';
-import { client } from '../src/server/db/index.ts';
+import { client, db } from '../src/server/db/index.ts';
+import { pages } from '../src/server/db/schema.ts';
 import { code, login, makeClient, startServer } from './helpers.ts';
 
 let server: Awaited<ReturnType<typeof startServer>>;
@@ -13,6 +14,8 @@ let mentioned: number;
 beforeAll(async () => {
   server = await startServer();
   [admin, mentor, student] = await Promise.all([login(server.base, 'admin'), login(server.base, 'mentor'), login(server.base, 'student')]);
+  // Test dosyaları aynı veritabanını paylaşır: diğerlerinin sayfaları sonuçlara karışmasın.
+  await db.delete(pages);
   const add = async (title: string, content: string) => (await mentor.api.pages.create.mutate({ title, content, categoryId: null })).id;
   titled = await add('Sınaq Şlüzü', 'İSTİFADƏÇİ hüquqları və ağıllı kartlar. 100% örtük, fayl_adı.');
   mentioned = await add('Başqa mövzu', 'Burada sınaq şlüzü yalnız mətndə keçir.');
@@ -36,9 +39,10 @@ test('LIKE jokerleri harf sayılır, boş sorgu sonuç vermez', async () => {
 });
 
 test('son değişiklikler en yeniden başlar ve yazarı gösterir', async () => {
-  await mentor.api.pages.update.mutate({ id: titled, baseVersion: 1, title: 'Sınaq Şlüzü', categoryId: null, content: 'yeni' });
+  const { id } = await mentor.api.pages.create.mutate({ title: 'Jurnal', content: 'ilk', categoryId: null });
+  await mentor.api.pages.update.mutate({ id, baseVersion: 1, title: 'Jurnal', categoryId: null, content: 'yeni' });
   const [latest] = await student.api.pages.recent.query();
-  expect(latest).toMatchObject({ pageId: titled, version: 2, authorName: mentor.user.name });
+  expect(latest).toMatchObject({ pageId: id, version: 2, authorName: mentor.user.name });
 });
 
 test('denetim kaydı ve kullanım göstergesi yalnız admine açık', async () => {
@@ -50,9 +54,10 @@ test('denetim kaydı ve kullanım göstergesi yalnız admine açık', async () =
     expect(await code(by.api.admin.audit.query())).toBe('FORBIDDEN');
     expect(await code(by.api.admin.usage.query())).toBe('FORBIDDEN');
   }
-  await admin.api.pages.delete.mutate({ id: mentioned });
+  const { id } = await mentor.api.pages.create.mutate({ title: 'Müvəqqəti', content: '', categoryId: null });
+  await admin.api.pages.delete.mutate({ id });
   const [entry] = await admin.api.admin.audit.query();
-  expect(entry).toMatchObject({ action: 'delete_page', actorName: admin.user.name, details: { title: 'Başqa mövzu' } });
+  expect(entry).toMatchObject({ action: 'delete_page', actorName: admin.user.name, details: { title: 'Müvəqqəti' } });
   const usage = await admin.api.admin.usage.query();
   expect(usage.bytes).toBeGreaterThan(1_000_000);
   expect(usage.maxBytes).toBe(LIMITS.dbBytes);

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Confirm, ErrorText, Field } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -83,6 +83,14 @@ export function PageView({ id, user }: { id: number; user: User }) {
   const categories = useQuery(trpc.categories.list.queryOptions());
   const [, navigate] = useLocation();
   const remove = useMutation(trpc.pages.delete.mutationOptions({ onSuccess: () => navigate('/') }));
+  const body = useRef<HTMLDivElement>(null);
+  const [toc, setToc] = useState<{ id: string; text: string; level: number }[]>([]);
+  // İçindekiler, işlenmiş başlıklardan okunur: Markdown'ı ikinci kez çözmeye gerek kalmaz.
+  useEffect(() => {
+    const headings = [...(body.current?.querySelectorAll('.doc :is(h1, h2, h3)[id^="h-"]') ?? [])];
+    setToc(headings.map((h) => ({ id: h.id, text: h.textContent ?? '', level: Number(h.tagName[1]) })));
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }, [page.data?.content]);
   if (!page.data) return page.error ? <ErrorText error={page.error} /> : <p role="status">Yüklənir…</p>;
   const { title, content, version, updatedAt, updatedByName, categoryId } = page.data;
 
@@ -109,7 +117,21 @@ export function PageView({ id, user }: { id: number; user: User }) {
         </div>
       </header>
       <ErrorText error={remove.error} />
-      <Markdown>{content}</Markdown>
+      <div className="flex flex-col gap-6 lg:flex-row-reverse lg:justify-between">
+        {toc.length > 1 && (
+          <nav aria-label="Mündəricat" className="shrink-0 self-start text-sm lg:sticky lg:top-4 lg:w-64 lg:border-l lg:pl-4">
+            <p className="mb-2 font-semibold">Mündəricat</p>
+            <ul className="space-y-1">
+              {toc.map((h) => (
+                <li key={h.id} style={{ paddingLeft: `${(h.level - 1) * 0.75}rem` }}>
+                  <a href={`#${h.id}`} className="hover:underline">{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <div ref={body} className="min-w-0 flex-1"><Markdown>{content}</Markdown></div>
+      </div>
     </article>
   );
 }

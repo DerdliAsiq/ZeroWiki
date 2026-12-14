@@ -7,9 +7,73 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { type Output, trpc, type User } from '../trpc.ts';
+import { formatDate } from './wiki.tsx';
 
 export const ROLE_NAMES = { admin: 'Admin', mentor: 'Mentor', student: 'Tələbə' };
 const STATUS_NAMES = { pending: 'Təsdiq gözləyir', active: 'Aktiv', disabled: 'Deaktiv' };
+
+function Usage() {
+  const usage = useQuery(trpc.admin.usage.queryOptions());
+  if (!usage.data) return <ErrorText error={usage.error} />;
+  const { bytes, maxBytes, pages, maxPages } = usage.data;
+  const mb = (n: number) => (n / 1024 / 1024).toFixed(1);
+  return (
+    <div className="max-w-md space-y-1 rounded-md border bg-card p-4">
+      <label htmlFor="db-usage" className="font-medium">Verilənlər bazasının istifadəsi</label>
+      <progress id="db-usage" className="block h-2 w-full accent-primary" value={bytes} max={maxBytes} />
+      <p className="text-sm text-muted-foreground">{mb(bytes)} MB / {maxBytes / 1024 / 1024} MB, {pages} / {maxPages} səhifə</p>
+    </div>
+  );
+}
+
+const ACTIONS: Record<string, string> = {
+  approve_user: 'İstifadəçi təsdiqləndi',
+  reject_user: 'Müraciət rədd edildi',
+  role_change: 'Rol dəyişdirildi',
+  enable_user: 'Hesab aktiv edildi',
+  disable_user: 'Hesab deaktiv edildi',
+  reset_password: 'Şifrə sıfırlandı',
+  approve_proposal: 'Təklif təsdiqləndi',
+  reject_proposal: 'Təklif rədd edildi',
+  delete_page: 'Səhifə silindi',
+  delete_category: 'Kateqoriya silindi',
+};
+
+export function Audit() {
+  const audit = useQuery(trpc.admin.audit.queryOptions());
+  const describe = ({ details }: Output['admin']['audit'][number]) => {
+    const { title, name, email, from, to } = details;
+    const role = (value: string | number) => ROLE_NAMES[value as User['role']];
+    return [title ?? name ?? email, from && `${role(from)} → ${role(to!)}`].filter(Boolean).join(', ');
+  };
+  return (
+    <section className="space-y-4">
+      <h1>Audit jurnalı</h1>
+      <p className="text-sm text-muted-foreground">Son 200 qeyd.</p>
+      <ErrorText error={audit.error} />
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Vaxt</TableHead>
+            <TableHead>Kim</TableHead>
+            <TableHead>Əməliyyat</TableHead>
+            <TableHead>Nə üzərində</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {audit.data?.map((entry) => (
+            <TableRow key={entry.id}>
+              <TableCell>{formatDate(entry.createdAt)}</TableCell>
+              <TableCell>{entry.actorName}</TableCell>
+              <TableCell>{ACTIONS[entry.action] ?? entry.action}</TableCell>
+              <TableCell>{describe(entry)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
 
 export function Users({ me }: { me: User }) {
   const users = useQuery(trpc.users.list.queryOptions());
@@ -63,6 +127,7 @@ export function Users({ me }: { me: User }) {
 
   return (
     <section className="space-y-4">
+      <Usage />
       <h1>İstifadəçilər</h1>
       <ErrorText error={error} />
       {temp && (

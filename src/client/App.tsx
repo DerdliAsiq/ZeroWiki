@@ -2,9 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, Route, Switch, useLocation } from 'wouter';
+import { onSubmit } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { ROLE_NAMES, Users } from './pages/admin.tsx';
+import { Input } from '@/components/ui/input';
+import { Audit, ROLE_NAMES, Users } from './pages/admin.tsx';
 import { ChangePassword, Login, Register } from './pages/auth.tsx';
+import { Recent, Search } from './pages/browse.tsx';
 import { Categories } from './pages/categories.tsx';
 import { History, Revision } from './pages/history.tsx';
 import { ProposalList, ProposalView } from './pages/proposals.tsx';
@@ -26,15 +29,19 @@ function ThemeToggle() {
 }
 
 function Layout({ user, children }: { user: User; children: ReactNode }) {
-  const [path] = useLocation();
+  const [path, navigate] = useLocation();
   // Menü yalnız açıldığı sayfada açık kalır.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === path;
   const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: () => location.assign('/login') }));
 
-  const links: [string, string][] = [['/', 'Səhifələr'], ['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim']];
+  const links: [string, string][] = [
+    ['/', 'Səhifələr'],
+    ['/recent', 'Son dəyişikliklər'],
+    ['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim'],
+  ];
   if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar']);
-  if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər']);
+  if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər'], ['/admin/audit', 'Audit']);
 
   return (
     <>
@@ -62,7 +69,13 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <div className="flex items-center gap-2 md:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+              <form
+                role="search"
+                onSubmit={onSubmit((v) => navigate(`/search?q=${encodeURIComponent(v.q!.trim())}`))}
+              >
+                <Input type="search" name="q" aria-label="Səhifələrdə axtar" placeholder="Axtar…" maxLength={100} required className="w-48" />
+              </form>
               <Link href="/account" className="text-sm hover:underline">{user.name} ({ROLE_NAMES[user.role]})</Link>
               <ThemeToggle />
               <Button variant="outline" size="sm" onClick={() => logout.mutate()}>Çıxış</Button>
@@ -105,7 +118,10 @@ export function App() {
         <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>
         {canEdit(user) && <Route path="/categories" component={Categories} />}
         <Route path="/account"><ChangePassword /></Route>
+        <Route path="/search" component={Search} />
+        <Route path="/recent" component={Recent} />
         {user.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
+        {user.role === 'admin' && <Route path="/admin/audit" component={Audit} />}
         <Route><h1>Səhifə tapılmadı</h1></Route>
       </Switch>
     </Layout>

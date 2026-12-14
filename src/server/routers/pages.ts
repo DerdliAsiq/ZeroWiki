@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, getTableColumns, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
@@ -82,6 +82,38 @@ export const pagesRouter = router({
       .where(eq(pages.id, input.id));
     if (!page) throw notFound();
     return page;
+  }),
+
+  // Alt metin eşleşmesi; pg_trgm indeksi LIKE sorgusunu hızlandırır. Her kelime geçmeli.
+  search: protectedProcedure.input(z.object({ q: z.string().max(100).refine(noNul) })).query(({ input }) => {
+    const words = fold(input.q).split(/\s+/).filter(Boolean).slice(0, 8);
+    if (words.length === 0) return [];
+    const has = (column: SQL, word: string) => sql`${column} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`}`;
+    const titleOnly = sql`split_part(${pages.searchText}, E'\n', 1)`;
+    return db
+      .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId })
+      .from(pages)
+      .where(and(...words.map((w) => has(sql`${pages.searchText}`, w))))
+      .orderBy(desc(and(...words.map((w) => has(titleOnly, w)))!), desc(pages.updatedAt))
+      .limit(50);
+  }),
+
+  recent: protectedProcedure.query(() => {
+    const approver = alias(users, 'approver');
+    return db
+      .select({
+        pageId: revisions.pageId,
+        version: revisions.version,
+        title: revisions.title,
+        createdAt: revisions.createdAt,
+        authorName: users.name,
+        approvedByName: approver.name,
+      })
+      .from(revisions)
+      .innerJoin(users, eq(users.id, revisions.authorId))
+      .leftJoin(approver, eq(approver.id, revisions.approvedById))
+      .orderBy(desc(revisions.createdAt), desc(revisions.id))
+      .limit(30);
   }),
 
   create: mentorProcedure.input(pageFields).mutation(({ ctx, input }) =>

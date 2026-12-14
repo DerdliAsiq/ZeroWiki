@@ -74,7 +74,7 @@ export function Editor({ value, onChange }: { value: string; onChange: (value: s
           <Label htmlFor={id}>Mətn</Label>
           <Textarea
             id={id} ref={area} value={value} onChange={(e) => onChange(e.target.value)}
-            className="min-h-96 font-mono text-sm" aria-describedby={`${id}-size`}
+            className="min-h-96 font-mono text-sm" aria-describedby={`${id}-size`} spellCheck={false}
           />
           <p id={`${id}-size`} className={`text-sm ${size > LIMITS.pageBytes ? 'text-destructive' : 'text-muted-foreground'}`}>
             {(size / 1024).toFixed(1)} / {LIMITS.pageBytes / 1024} KB

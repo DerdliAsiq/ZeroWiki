@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { byteLength, LIMITS } from '../../shared/rules.ts';
+import { Diff } from '../components/Diff.tsx';
 import { Editor } from '../components/Editor.tsx';
 import { Markdown } from '../components/Markdown.tsx';
 import { type Output, trpc, type User } from '../trpc.ts';
@@ -50,7 +51,7 @@ export function PageList({ user }: { user: User }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1>Səhifələr</h1>
-        {canEdit(user) && <Button asChild><Link href="/new">Yeni səhifə</Link></Button>}
+        <Button asChild><Link href="/new">{canEdit(user) ? 'Yeni səhifə' : 'Yeni səhifə təklif et'}</Link></Button>
       </div>
       {pages.data.length === 0 && <p className="text-muted-foreground">Hələ səhifə yoxdur.</p>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -94,7 +95,8 @@ export function PageView({ id, user }: { id: number; user: User }) {
           Versiya {version}, {updatedByName}, {formatDate(updatedAt)}
         </p>
         <div className="flex flex-wrap gap-2">
-          {canEdit(user) && <Button asChild size="sm"><Link href={`/p/${id}/edit`}>Redaktə et</Link></Button>}
+          <Button asChild size="sm"><Link href={`/p/${id}/edit`}>{canEdit(user) ? 'Redaktə et' : 'Dəyişiklik təklif et'}</Link></Button>
+          <Button asChild size="sm" variant="outline"><Link href={`/p/${id}/history`}>Tarixçə</Link></Button>
           {user.role === 'admin' && (
             <Confirm
               trigger={<Button size="sm" variant="outline">Sil</Button>}
@@ -114,12 +116,35 @@ export function PageView({ id, user }: { id: number; user: User }) {
 
 type Draft = { title: string; categoryId: number | null; content: string };
 
-function PageForm({ initial, pageId, baseVersion }: { initial: Draft; pageId?: number; baseVersion?: number }) {
+/** Çakışmada: güncel metinle kendi metnin farkı; kullanıcı bakmadan üzerine yazılmaz. */
+function Conflict({ pageId, draft, onContinue }: { pageId: number; draft: Draft; onContinue: (version: number) => void }) {
+  const page = useQuery(trpc.pages.get.queryOptions({ id: pageId }));
+  if (!page.data || !page.isFetchedAfterMount) return <ErrorText error={page.error} />;
+  const { title, content, version, updatedByName } = page.data;
+  return (
+    <section role="alert" className="space-y-3 rounded-md border-2 border-destructive p-4">
+      <h2>Səhifə siz redaktə edərkən dəyişdirilib</h2>
+      <p>
+        {updatedByName} yeni versiya ({version}) yazıb. Mətniniz saxlanmayıb, amma aşağıdakı sahədə qalır. “−” ilə işarələnən
+        sətirlər cari versiyada var, sizin mətninizdə yoxdur: lazım olanları mətninizə əlavə edin.
+      </p>
+      {title !== draft.title && <p>Cari başlıq: {title}</p>}
+      <Diff before={content} after={draft.content} />
+      <Button type="button" onClick={() => onContinue(version)}>Fərqlərə baxdım, davam et</Button>
+    </section>
+  );
+}
+
+function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft; pageId?: number; initialVersion?: number; propose: boolean }) {
   const [draft, setDraft] = useState(initial);
+  const [baseVersion, setBaseVersion] = useState(initialVersion);
   const [, navigate] = useLocation();
   const categories = useQuery(trpc.categories.list.queryOptions());
   const create = useMutation(trpc.pages.create.mutationOptions({ onSuccess: ({ id }) => navigate(`/p/${id}`) }));
   const update = useMutation(trpc.pages.update.mutationOptions({ onSuccess: () => navigate(`/p/${pageId}`) }));
+  const send = useMutation(trpc.proposals.create.mutationOptions({ onSuccess: ({ id }) => navigate(`/proposals/${id}`) }));
+  const saving = propose ? send : pageId ? update : create;
+  const conflicted = !!pageId && saving.error?.data?.code === 'CONFLICT';
   const categoryField = useId();
   const dirty = draft.title !== initial.title || draft.content !== initial.content || draft.categoryId !== initial.categoryId;
 
@@ -136,11 +161,13 @@ function PageForm({ initial, pageId, baseVersion }: { initial: Draft; pageId?: n
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (pageId) update.mutate({ ...draft, id: pageId, baseVersion: baseVersion! });
+        if (propose) send.mutate({ ...draft, pageId: pageId ?? null, baseVersion: baseVersion ?? null });
+        else if (pageId) update.mutate({ ...draft, id: pageId, baseVersion: baseVersion! });
         else create.mutate(draft);
       }}
     >
-      <h1>{pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
+      <h1>{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
+      {propose && <p className="text-sm text-muted-foreground">Təklif mentor təsdiq etdikdən sonra dərc olunacaq.</p>}
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label="Başlıq" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required minLength={2} maxLength={150} />
         <div className="space-y-1.5">
@@ -159,10 +186,12 @@ function PageForm({ initial, pageId, baseVersion }: { initial: Draft; pageId?: n
         </div>
       </div>
       <Editor value={draft.content} onChange={(content) => setDraft({ ...draft, content })} />
-      <ErrorText error={create.error ?? update.error} />
+      {conflicted
+        ? <Conflict pageId={pageId} draft={draft} onContinue={(version) => { setBaseVersion(version); saving.reset(); }} />
+        : <ErrorText error={saving.error} />}
       <div className="flex gap-2">
-        <Button type="submit" disabled={create.isPending || update.isPending || byteLength(draft.content) > LIMITS.pageBytes}>
-          Yadda saxla
+        <Button type="submit" disabled={conflicted || saving.isPending || byteLength(draft.content) > LIMITS.pageBytes}>
+          {propose ? 'Təsdiqə göndər' : 'Yadda saxla'}
         </Button>
         <Button asChild variant="ghost"><Link href={pageId ? `/p/${pageId}` : '/'}>Ləğv et</Link></Button>
       </div>
@@ -170,14 +199,16 @@ function PageForm({ initial, pageId, baseVersion }: { initial: Draft; pageId?: n
   );
 }
 
-export const NewPage = () => <PageForm initial={{ title: '', categoryId: null, content: '' }} />;
+export const NewPage = ({ user }: { user: User }) => (
+  <PageForm initial={{ title: '', categoryId: null, content: '' }} propose={!canEdit(user)} />
+);
 
-export function EditPage({ id }: { id: number }) {
+export function EditPage({ id, user }: { id: number; user: User }) {
   const page = useQuery({ ...trpc.pages.get.queryOptions({ id }), gcTime: 0 });
   // İlk yüklenen sürüm sabit kalır: sonradan yenilense de çakışma fark edilir.
   const [loaded, setLoaded] = useState<NonNullable<typeof page.data>>();
   if (!loaded && page.data && page.isFetchedAfterMount) setLoaded(page.data);
   if (!loaded) return page.error ? <ErrorText error={page.error} /> : <p role="status">Yüklənir…</p>;
   const { title, categoryId, content, version } = loaded;
-  return <PageForm initial={{ title, categoryId, content }} pageId={id} baseVersion={version} />;
+  return <PageForm initial={{ title, categoryId, content }} pageId={id} initialVersion={version} propose={!canEdit(user)} />;
 }

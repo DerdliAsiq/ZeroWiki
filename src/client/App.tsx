@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ROLE_NAMES, Users } from './pages/admin.tsx';
 import { ChangePassword, Login, Register } from './pages/auth.tsx';
 import { Categories } from './pages/categories.tsx';
+import { History, Revision } from './pages/history.tsx';
+import { ProposalList, ProposalView } from './pages/proposals.tsx';
 import { canEdit, EditPage, NewPage, PageList, PageView } from './pages/wiki.tsx';
 import { trpc, type User } from './trpc.ts';
 
@@ -30,7 +32,7 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
   const open = openAt === path;
   const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: () => location.assign('/login') }));
 
-  const links: [string, string][] = [['/', 'Səhifələr']];
+  const links: [string, string][] = [['/', 'Səhifələr'], ['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim']];
   if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar']);
   if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər']);
 
@@ -93,8 +95,14 @@ export function App() {
       <Switch>
         <Route path="/"><PageList user={user} /></Route>
         <Route path="/p/:id">{({ id }) => <PageView key={id} id={Number(id)} user={user} />}</Route>
-        {canEdit(user) && <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} />}</Route>}
-        {canEdit(user) && <Route path="/new" component={NewPage} />}
+        <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} user={user} />}</Route>
+        <Route path="/p/:id/history">{({ id }) => <History id={Number(id)} />}</Route>
+        <Route path="/p/:id/history/:version">
+          {({ id, version }) => <Revision key={`${id}-${version}`} id={Number(id)} version={Number(version)} user={user} />}
+        </Route>
+        <Route path="/new"><NewPage user={user} /></Route>
+        <Route path="/proposals"><ProposalList user={user} /></Route>
+        <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>
         {canEdit(user) && <Route path="/categories" component={Categories} />}
         <Route path="/account"><ChangePassword /></Route>
         {user.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}

@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, eq, getTableColumns, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, lte, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
 import { audit, db, type Tx } from '../db/index.ts';
@@ -91,6 +92,47 @@ export const pagesRouter = router({
     .input(pageFields.extend({ id: z.int().positive(), baseVersion: z.int().positive() }))
     .mutation(({ ctx, input: { id, baseVersion, ...fields } }) =>
       db.transaction(async (tx) => ({ version: (await updatePage(tx, id, baseVersion, fields, ctx.user.id)).version })),
+    ),
+
+  history: protectedProcedure.input(byId).query(({ input }) => {
+    const approver = alias(users, 'approver');
+    return db
+      .select({
+        version: revisions.version,
+        title: revisions.title,
+        createdAt: revisions.createdAt,
+        authorName: users.name,
+        approvedByName: approver.name,
+      })
+      .from(revisions)
+      .innerJoin(users, eq(users.id, revisions.authorId))
+      .leftJoin(approver, eq(approver.id, revisions.approvedById))
+      .where(eq(revisions.pageId, input.id))
+      .orderBy(desc(revisions.version));
+  }),
+
+  revision: protectedProcedure.input(byId.extend({ version: z.int().positive() })).query(async ({ input }) => {
+    const [current, previous] = await db
+      .select({ version: revisions.version, title: revisions.title, content: revisions.content })
+      .from(revisions)
+      .where(and(eq(revisions.pageId, input.id), lte(revisions.version, input.version)))
+      .orderBy(desc(revisions.version))
+      .limit(2);
+    if (current?.version !== input.version) throw new TRPCError({ code: 'NOT_FOUND', message: 'Versiya tapılmadı' });
+    return { current, previous: previous ?? null };
+  }),
+
+  // Eski başlık ve metin yeni bir sürüm olarak yazılır; kategori değişmez.
+  revert: mentorProcedure
+    .input(byId.extend({ version: z.int().positive(), baseVersion: z.int().positive() }))
+    .mutation(({ ctx, input }) =>
+      db.transaction(async (tx) => {
+        const [old] = await tx.select().from(revisions).where(and(eq(revisions.pageId, input.id), eq(revisions.version, input.version)));
+        const [page] = await tx.select().from(pages).where(eq(pages.id, input.id));
+        if (!old || !page) throw new TRPCError({ code: 'NOT_FOUND', message: 'Versiya tapılmadı' });
+        const fields = { title: old.title, content: old.content, categoryId: page.categoryId };
+        return { version: (await updatePage(tx, input.id, input.baseVersion, fields, ctx.user.id)).version };
+      }),
     ),
 
   delete: adminProcedure.input(byId).mutation(({ ctx, input }) =>

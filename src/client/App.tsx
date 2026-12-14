@@ -1,0 +1,98 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Menu, Moon, Sun } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { Link, Route, Switch, useLocation } from 'wouter';
+import { Button } from '@/components/ui/button';
+import { ROLE_NAMES, Users } from './pages/admin.tsx';
+import { ChangePassword, Login, Register } from './pages/auth.tsx';
+import { trpc, type User } from './trpc.ts';
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const toggle = () => {
+    document.documentElement.classList.toggle('dark', !dark);
+    localStorage.setItem('theme', dark ? 'light' : 'dark');
+    setDark(!dark);
+  };
+  return (
+    <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? 'Açıq tema' : 'Qaranlıq tema'}>
+      {dark ? <Sun /> : <Moon />}
+    </Button>
+  );
+}
+
+function Layout({ user, children }: { user: User; children: ReactNode }) {
+  const [path] = useLocation();
+  // Menü yalnız açıldığı sayfada açık kalır.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === path;
+  const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: () => location.assign('/login') }));
+
+  const links: [string, string][] = [['/', 'Səhifələr']];
+  if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər']);
+
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-2">
+        Əsas məzmuna keç
+      </a>
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 p-3">
+          <Link href="/" className="font-mono font-bold">ZeroWiki</Link>
+          <Button
+            variant="ghost" size="icon" className="ml-auto md:hidden"
+            aria-label="Menyu" aria-expanded={open} aria-controls="nav"
+            onClick={() => setOpenAt(open ? null : path)}
+          >
+            <Menu />
+          </Button>
+          <div id="nav" className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-2 md:flex md:w-auto md:flex-1 md:flex-row md:items-center`}>
+            <nav aria-label="Əsas" className="flex flex-col gap-1 md:flex-row md:gap-4">
+              {links.map(([href, label]) => (
+                <Link
+                  key={href} href={href} aria-current={path === href ? 'page' : undefined}
+                  className="py-1 hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2 md:ml-auto">
+              <Link href="/account" className="text-sm hover:underline">{user.name} ({ROLE_NAMES[user.role]})</Link>
+              <ThemeToggle />
+              <Button variant="outline" size="sm" onClick={() => logout.mutate()}>Çıxış</Button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto max-w-6xl p-4 md:py-8">{children}</main>
+    </>
+  );
+}
+
+export function App() {
+  const me = useQuery(trpc.auth.me.queryOptions());
+  if (me.data === undefined) {
+    return <p role="status" className="p-6">{me.error ? me.error.message : 'Yüklənir…'}</p>;
+  }
+  if (!me.data) {
+    return (
+      <Switch>
+        <Route path="/register" component={Register} />
+        <Route component={Login} />
+      </Switch>
+    );
+  }
+  const user = me.data;
+  if (user.mustChangePassword) return <ChangePassword forced />;
+  return (
+    <Layout user={user}>
+      <Switch>
+        <Route path="/"><h1>Səhifələr</h1></Route>
+        <Route path="/account"><ChangePassword /></Route>
+        {user.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
+        <Route><h1>Səhifə tapılmadı</h1></Route>
+      </Switch>
+    </Layout>
+  );
+}

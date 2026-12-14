@@ -1,0 +1,56 @@
+{
+  "name": "zerowiki",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server/index.ts",
+    "build": "vite build",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env src/server/index.ts",
+    "check": "tsc",
+    "test": "vitest run",
+    "db:local": "sh scripts/db-local.sh",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env src/server/db/migrate.ts",
+    "admin:create": "node --env-file-if-exists=.env src/server/create-admin.ts"
+  },
+  "dependencies": {
+    "@trpc/server": "^11.36.14",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
+    "@trpc/client": "^11.36.14",
+    "@trpc/tanstack-react-query": "11.36.14",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "diff": "^9.0.0",
+    "drizzle-kit": "^0.31.11",
+    "lucide-react": "^1.91.0",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wouter": "^3.13.0"
+  }
+}

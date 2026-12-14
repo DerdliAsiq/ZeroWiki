@@ -1,0 +1,4 @@
+allowBuilds:
+  '@trpc/client': false
+  '@trpc/server': false
+  esbuild: false

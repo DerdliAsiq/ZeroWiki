@@ -1,0 +1,108 @@
+import { TRPCError } from '@trpc/server';
+import { and, asc, count, eq, getTableColumns, lte, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
+import { audit, db, type Tx } from '../db/index.ts';
+import { categories, pages, proposals, revisions, users } from '../db/schema.ts';
+import { adminProcedure, mentorProcedure, protectedProcedure, router } from '../trpc.ts';
+
+// Postgres metinde NUL karakteri kabul etmez.
+const noNul = (s: string) => !s.includes('\0');
+export const pageFields = z.object({
+  title: z.string().trim().min(2, 'Başlıq ən azı 2 simvol olmalıdır').max(150).refine(noNul),
+  categoryId: z.int().positive().nullable(),
+  content: z.string().refine((s) => byteLength(s) <= LIMITS.pageBytes, 'Səhifə 50 KB-dan böyükdür').refine(noNul),
+});
+type PageFields = z.infer<typeof pageFields>;
+
+const byId = z.object({ id: z.int().positive() });
+const notFound = () => new TRPCError({ code: 'NOT_FOUND', message: 'Səhifə tapılmadı' });
+export const conflict = () =>
+  new TRPCError({ code: 'CONFLICT', message: 'Səhifə siz redaktə edərkən dəyişdirilib' });
+
+export async function checkCategory(tx: Tx | typeof db, categoryId: number | null) {
+  if (categoryId === null) return;
+  const [found] = await tx.select({ id: categories.id }).from(categories).where(eq(categories.id, categoryId));
+  if (!found) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Kateqoriya tapılmadı' });
+}
+
+const searchText = (f: PageFields) => fold(`${f.title}\n${f.content}`);
+
+async function saveRevision(tx: Tx, page: typeof pages.$inferSelect, authorId: number, approvedById: number | null) {
+  const { id: pageId, version, title, categoryId, content } = page;
+  await tx.insert(revisions).values({ pageId, version, title, categoryId, content, authorId, approvedById });
+  await tx.delete(revisions).where(and(eq(revisions.pageId, pageId), lte(revisions.version, version - LIMITS.versionsPerPage)));
+}
+
+export async function createPage(tx: Tx, fields: PageFields, authorId: number, approvedById: number | null = null) {
+  // Sayma ve ekleme tek sırada: aynı anda gelen istekler sınırı aşamasın.
+  await tx.execute(sql`select pg_advisory_xact_lock(1)`);
+  const [total] = await tx.select({ n: count() }).from(pages);
+  if (total!.n >= LIMITS.pages) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: `Səhifə limiti dolub (${LIMITS.pages})` });
+  }
+  await checkCategory(tx, fields.categoryId);
+  const [page] = await tx.insert(pages).values({ ...fields, searchText: searchText(fields), updatedBy: authorId }).returning();
+  await saveRevision(tx, page!, authorId, approvedById);
+  return page!;
+}
+
+/** Sayfa baseVersion'dan beri değiştiyse CONFLICT; önceki kayıt sessizce ezilmez. */
+export async function updatePage(tx: Tx, id: number, baseVersion: number, fields: PageFields, authorId: number, approvedById: number | null = null) {
+  await checkCategory(tx, fields.categoryId);
+  const [page] = await tx
+    .update(pages)
+    .set({ ...fields, searchText: searchText(fields), version: sql`${pages.version} + 1`, updatedAt: new Date(), updatedBy: authorId })
+    .where(and(eq(pages.id, id), eq(pages.version, baseVersion)))
+    .returning();
+  if (!page) {
+    const [exists] = await tx.select({ id: pages.id }).from(pages).where(eq(pages.id, id));
+    throw exists ? conflict() : notFound();
+  }
+  await saveRevision(tx, page, authorId, approvedById);
+  return page;
+}
+
+const { searchText: _, ...pageColumns } = getTableColumns(pages);
+
+export const pagesRouter = router({
+  list: protectedProcedure.query(() =>
+    db
+      .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId, updatedAt: pages.updatedAt })
+      .from(pages)
+      .orderBy(asc(pages.title)),
+  ),
+
+  get: protectedProcedure.input(byId).query(async ({ input }) => {
+    const [page] = await db
+      .select({ ...pageColumns, updatedByName: users.name })
+      .from(pages)
+      .innerJoin(users, eq(users.id, pages.updatedBy))
+      .where(eq(pages.id, input.id));
+    if (!page) throw notFound();
+    return page;
+  }),
+
+  create: mentorProcedure.input(pageFields).mutation(({ ctx, input }) =>
+    db.transaction(async (tx) => ({ id: (await createPage(tx, input, ctx.user.id)).id })),
+  ),
+
+  update: mentorProcedure
+    .input(pageFields.extend({ id: z.int().positive(), baseVersion: z.int().positive() }))
+    .mutation(({ ctx, input: { id, baseVersion, ...fields } }) =>
+      db.transaction(async (tx) => ({ version: (await updatePage(tx, id, baseVersion, fields, ctx.user.id)).version })),
+    ),
+
+  delete: adminProcedure.input(byId).mutation(({ ctx, input }) =>
+    db.transaction(async (tx) => {
+      // Bekleyen düzenleme önerileri sahipsiz kalmasın.
+      await tx
+        .update(proposals)
+        .set({ status: 'rejected', reason: 'Səhifə silindi', reviewerId: ctx.user.id, resolvedAt: new Date() })
+        .where(and(eq(proposals.pageId, input.id), eq(proposals.status, 'pending')));
+      const [page] = await tx.delete(pages).where(eq(pages.id, input.id)).returning();
+      if (!page) throw notFound();
+      await audit(tx, ctx.user.id, 'delete_page', { pageId: page.id, title: page.title });
+    }),
+  ),
+});

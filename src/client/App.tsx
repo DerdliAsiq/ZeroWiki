@@ -5,6 +5,8 @@ import { Link, Route, Switch, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { ROLE_NAMES, Users } from './pages/admin.tsx';
 import { ChangePassword, Login, Register } from './pages/auth.tsx';
+import { Categories } from './pages/categories.tsx';
+import { canEdit, EditPage, NewPage, PageList, PageView } from './pages/wiki.tsx';
 import { trpc, type User } from './trpc.ts';
 
 function ThemeToggle() {
@@ -29,6 +31,7 @@ function Layout({ user, children }: { user: User; children: ReactNode }) {
   const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: () => location.assign('/login') }));
 
   const links: [string, string][] = [['/', 'Səhifələr']];
+  if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar']);
   if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər']);
 
   return (
@@ -88,7 +91,11 @@ export function App() {
   return (
     <Layout user={user}>
       <Switch>
-        <Route path="/"><h1>Səhifələr</h1></Route>
+        <Route path="/"><PageList user={user} /></Route>
+        <Route path="/p/:id">{({ id }) => <PageView key={id} id={Number(id)} user={user} />}</Route>
+        {canEdit(user) && <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} />}</Route>}
+        {canEdit(user) && <Route path="/new" component={NewPage} />}
+        {canEdit(user) && <Route path="/categories" component={Categories} />}
         <Route path="/account"><ChangePassword /></Route>
         {user.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
         <Route><h1>Səhifə tapılmadı</h1></Route>

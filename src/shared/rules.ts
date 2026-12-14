@@ -10,6 +10,11 @@ export const LIMITS = {
 
 export const byteLength = (s: string) => new TextEncoder().encode(s).length;
 
+/** Arama için metni sadeleştirir: "İSTİFADƏÇİ" ve "istifadeci" aynı olur. Kayıtta ve sorguda aynısı kullanılır. */
+export const fold = (s: string) =>
+  // Sıra önemli: önce aksanlar ayrılır, küçük harfe en son çevrilir ("İ" doğrudan küçültülürse bozulur).
+  s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[əƏ]/g, 'e').replace(/ı/g, 'i').toLowerCase();
+
 /** Sorun yoksa null, varsa kullanıcıya gösterilecek Azerbaycanca mesaj. */
 export function passwordProblem(password: string): string | null {
   if (password.length < 12) return 'Şifrə ən azı 12 simvol olmalıdır';

@@ -37,6 +37,8 @@ export const emailCodes = pgTable('email_codes', {
 export const categories = pgTable('categories', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
+  // null: kategori numarasından otomatik simge. Değer src/shared/icons.ts listesinden gelir.
+  icon: text('icon'),
   parentId: integer('parent_id').references((): AnyPgColumn => categories.id),
 }, (t) => [unique('categories_parent_name').on(t.parentId, t.name).nullsNotDistinct()]);
 

@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bug, Globe, Lock, Network, Shield, Terminal } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'wouter';
 import { ErrorText } from '@/components/common';
+import { CategoryIcon } from '../components/CategoryIcon.tsx';
 import { Button } from '@/components/ui/button';
 import { type Output, trpc, type User } from '../trpc.ts';
 import { canEdit, categoryTree, formatDate } from './wiki.tsx';
 
-const ICONS = [Globe, Network, Terminal, Lock, Shield, Bug];
 const COLORS = ['--neon-red', '--neon-blue', '--neon-green', '--neon-violet'];
 const SHOWN = 4;
 
@@ -74,11 +73,12 @@ export function Home({ user, onSearch }: { user: User | null; onSearch: () => vo
   const cards = categoryTree(categories.data).map((top) => ({
     id: top.id,
     name: top.name,
+    icon: top.icon,
     direct: inCategory(top.id),
     groups: top.children.map((child) => ({ id: child.id, name: child.name, pages: inCategory(child.id) })),
   }));
   const loose = inCategory(null);
-  if (loose.length > 0) cards.push({ id: 0, name: 'Kateqoriyasız', direct: loose, groups: [] });
+  if (loose.length > 0) cards.push({ id: 0, name: 'Kateqoriyasız', icon: null, direct: loose, groups: [] });
 
   return (
     <div className="space-y-6 sm:space-y-10">
@@ -104,13 +104,12 @@ export function Home({ user, onSearch }: { user: User | null; onSearch: () => vo
         <RecentTerminal />
         {cards.length === 0 && <p className="panel text-muted-foreground">Hələ səhifə yoxdur.</p>}
         {cards.map((card, i) => {
-          const Icon = ICONS[i % ICONS.length]!;
           const total = card.direct.length + card.groups.reduce((n, g) => n + g.pages.length, 0);
           return (
             <div key={card.id} className="neon-card space-y-3 self-stretch" style={neon(i)}>
               <div className="flex items-center gap-3 sm:block sm:space-y-3">
                 <div aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--neon) text-background">
-                  <Icon className="size-5" />
+                  <CategoryIcon icon={card.icon} id={card.id} className="size-5" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold">{card.name}</h3>

@@ -6,6 +6,7 @@
 /* Tek tema, koyu: kırmızı, mavi, terminal yeşili. */
 :root {
   color-scheme: dark;
+  --radius: 1rem;
   --background: #05060c;
   --foreground: #eef2ff;
   --card: #0c0f1b;
@@ -124,7 +125,7 @@
 }
 
 /* shadcn bileşenleri. Katman dışında: Tailwind sınıflarını ezsin. */
-[data-slot='button'] { border-radius: 999px; }
+[data-slot='button'], button[data-slot^='alert-dialog-'] { border-radius: 999px; }
 /* Beyaz yazı okunsun diye geçişin tonları koyu; parlaklık gölgeden gelir. */
 [data-slot='button'][data-variant='default'] {
   background-image: linear-gradient(90deg, #cc1c46, #2457d6);
@@ -179,4 +180,20 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .neon-card:hover, .neon-card:focus-within { transform: none !important; }
+}
+
+/* Telefonda tablo satırları kart olur: hiçbir sütun ve düğme ekran dışında kalmaz. */
+@media (width < 48rem) {
+  .panel:has(.stack-table) { padding: 0; border: 0; background: none; }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+  .stack-table thead { display: none; }
+  .stack-table tr {
+    margin-bottom: 0.75rem; padding: 0.75rem 1rem;
+    border: 1px solid var(--border); border-radius: var(--radius); background: color-mix(in srgb, var(--card) 80%, transparent);
+  }
+  .stack-table td {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.3rem 0; white-space: normal; overflow-wrap: anywhere; text-align: right;
+  }
+  .stack-table td::before { content: attr(data-label); font-size: 0.75rem; color: var(--muted-foreground); }
 }

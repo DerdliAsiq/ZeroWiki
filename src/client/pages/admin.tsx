@@ -52,7 +52,7 @@ export function Audit() {
       <p className="text-sm text-muted-foreground">Son 200 qeyd.</p>
       <ErrorText error={audit.error} />
       <div className="panel">
-      <Table>
+      <Table className="stack-table">
         <TableHeader>
           <TableRow>
             <TableHead>Vaxt</TableHead>
@@ -64,10 +64,10 @@ export function Audit() {
         <TableBody>
           {audit.data?.map((entry) => (
             <TableRow key={entry.id}>
-              <TableCell>{formatDate(entry.createdAt)}</TableCell>
-              <TableCell>{entry.actorName}</TableCell>
-              <TableCell>{ACTIONS[entry.action] ?? entry.action}</TableCell>
-              <TableCell>{describe(entry)}</TableCell>
+              <TableCell data-label="Vaxt">{formatDate(entry.createdAt)}</TableCell>
+              <TableCell data-label="Kim">{entry.actorName}</TableCell>
+              <TableCell data-label="Əməliyyat">{ACTIONS[entry.action] ?? entry.action}</TableCell>
+              <TableCell data-label="Nə üzərində">{describe(entry)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -142,7 +142,7 @@ export function Users({ me }: { me: User }) {
         </Alert>
       )}
       <div className="panel">
-      <Table>
+      <Table className="stack-table">
         <TableHeader>
           <TableRow>
             <TableHead>Ad</TableHead>
@@ -155,9 +155,9 @@ export function Users({ me }: { me: User }) {
         <TableBody>
           {users.data?.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">{user.name}</TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>
+              <TableCell data-label="Ad" className="font-medium">{user.name}</TableCell>
+              <TableCell data-label="E-poçt">{user.email}</TableCell>
+              <TableCell data-label="Rol">
                 <NativeSelect
                   aria-label={`${user.name} üçün rol`}
                   value={user.role}
@@ -169,13 +169,13 @@ export function Users({ me }: { me: User }) {
                   ))}
                 </NativeSelect>
               </TableCell>
-              <TableCell>
+              <TableCell data-label="Vəziyyət">
                 <Badge variant="outline" className={user.status === 'pending' ? 'border-warning text-warning' : undefined}>
                   {STATUS_NAMES[user.status]}
                 </Badge>
               </TableCell>
-              <TableCell>
-                <div className="flex gap-2">{actions(user)}</div>
+              <TableCell data-label="Əməliyyatlar">
+                <div className="flex flex-wrap justify-end gap-2 md:justify-start">{actions(user)}</div>
               </TableCell>
             </TableRow>
           ))}

@@ -31,13 +31,25 @@ export function categoryName(all: Category[], id: number | null): string {
   return parent ? `${parent.name} / ${category.name}` : category.name;
 }
 
+type Heading = { id: string; text: string; level: number };
+
+const TocList = ({ toc }: { toc: Heading[] }) => (
+  <ul className="mt-2 space-y-1 md:mt-0">
+    {toc.map((h) => (
+      <li key={h.id} style={{ paddingLeft: `${(h.level - 1) * 0.75}rem` }}>
+        <a href={`#${h.id}`} className="text-muted-foreground transition-colors hover:text-primary hover:underline">{h.text}</a>
+      </li>
+    ))}
+  </ul>
+);
+
 export function PageView({ id, user }: { id: number; user: User | null }) {
   const page = useQuery(trpc.pages.get.queryOptions({ id }));
   const categories = useQuery(trpc.categories.list.queryOptions());
   const [, navigate] = useLocation();
   const remove = useMutation(trpc.pages.delete.mutationOptions({ onSuccess: () => navigate('/') }));
   const body = useRef<HTMLDivElement>(null);
-  const [toc, setToc] = useState<{ id: string; text: string; level: number }[]>([]);
+  const [toc, setToc] = useState<Heading[]>([]);
   // İçindekiler, işlenmiş başlıklardan okunur: Markdown'ı ikinci kez çözmeye gerek kalmaz.
   useEffect(() => {
     const headings = [...(body.current?.querySelectorAll('.doc :is(h1, h2, h3)[id^="h-"]') ?? [])];
@@ -72,18 +84,18 @@ export function PageView({ id, user }: { id: number; user: User | null }) {
       <ErrorText error={remove.error} />
       <div className="flex flex-col gap-6 xl:flex-row-reverse xl:justify-between">
         {toc.length > 1 && (
-          <nav aria-label="Mündəricat" className="shrink-0 self-start text-sm xl:sticky xl:top-20 xl:w-56 xl:border-l xl:pl-4">
-            <p className="mb-2 font-semibold">Mündəricat</p>
-            <ul className="space-y-1">
-              {toc.map((h) => (
-                <li key={h.id} style={{ paddingLeft: `${(h.level - 1) * 0.75}rem` }}>
-                  <a href={`#${h.id}`} className="text-muted-foreground transition-colors hover:text-primary hover:underline">{h.text}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <>
+            <details className="rounded-2xl border bg-card px-4 py-3 text-sm md:hidden">
+              <summary className="cursor-pointer font-semibold">Mündəricat</summary>
+              <TocList toc={toc} />
+            </details>
+            <nav aria-label="Mündəricat" className="hidden shrink-0 self-start text-sm md:block xl:sticky xl:top-20 xl:w-56 xl:border-l xl:pl-4">
+              <p className="mb-2 font-semibold">Mündəricat</p>
+              <TocList toc={toc} />
+            </nav>
+          </>
         )}
-        <div ref={body} className="min-w-0 flex-1 rounded-2xl border bg-card p-5 sm:p-8"><Markdown>{content}</Markdown></div>
+        <div ref={body} className="min-w-0 flex-1 rounded-2xl border bg-card p-4 sm:p-8"><Markdown>{content}</Markdown></div>
       </div>
     </article>
   );

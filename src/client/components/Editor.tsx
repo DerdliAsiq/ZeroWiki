@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bold, Code, Heading2, Italic, Link2, List, ListOrdered, Quote } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -16,6 +16,8 @@ export function Editor({ value, onChange }: { value: string; onChange: (value: s
   const area = useRef<HTMLTextAreaElement>(null);
   const pages = useQuery(trpc.pages.list.queryOptions());
   const size = byteLength(value);
+  // Telefonda yazma ve önizleme sekmeli; geniş ekranda ikisi birden görünür.
+  const [preview, setPreview] = useState(false);
 
   const selection = () => area.current!.value.slice(area.current!.selectionStart, area.current!.selectionEnd);
   // Seçili metni (yoksa yer tutucuyu) işaretlerle sarar; sonrasında metin seçili kalır, yazınca yerine geçer.
@@ -51,7 +53,14 @@ export function Editor({ value, onChange }: { value: string; onChange: (value: s
 
   return (
     <div className="space-y-2">
-      <div role="toolbar" aria-label="Mətn alətləri" className="flex flex-wrap items-center gap-1">
+      <div className="flex gap-1 md:hidden">
+        <Button type="button" size="sm" variant={preview ? 'ghost' : 'secondary'} aria-pressed={!preview} onClick={() => setPreview(false)}>Yaz</Button>
+        <Button type="button" size="sm" variant={preview ? 'secondary' : 'ghost'} aria-pressed={preview} onClick={() => setPreview(true)}>Önizləmə</Button>
+      </div>
+      <div
+        role="toolbar" aria-label="Mətn alətləri"
+        className={`flex-wrap items-center gap-1 md:flex ${preview ? 'hidden' : 'flex'}`}
+      >
         {tools.map(([label, Icon, run]) => (
           <Button key={label} type="button" variant="outline" size="icon-sm" aria-label={label} title={label} onClick={run}>
             <Icon />
@@ -70,7 +79,7 @@ export function Editor({ value, onChange }: { value: string; onChange: (value: s
         </NativeSelect>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className={`space-y-1.5 ${preview ? 'hidden md:block' : ''}`}>
           <Label htmlFor={id}>Mətn</Label>
           <Textarea
             id={id} ref={area} value={value} onChange={(e) => onChange(e.target.value)}
@@ -80,8 +89,8 @@ export function Editor({ value, onChange }: { value: string; onChange: (value: s
             {(size / 1024).toFixed(1)} / {LIMITS.pageBytes / 1024} KB
           </p>
         </div>
-        <section aria-label="Önizləmə" className="space-y-1.5">
-          <p className="text-sm font-medium">Önizləmə</p>
+        <section aria-label="Önizləmə" className={`space-y-1.5 ${preview ? '' : 'hidden md:block'}`}>
+          <p className="hidden text-sm font-medium md:block">Önizləmə</p>
           <div className="min-h-96 overflow-x-auto rounded-md border bg-card p-4">
             <Markdown>{value}</Markdown>
           </div>

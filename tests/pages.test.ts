@@ -28,19 +28,19 @@ test('hesapsız ziyaretçi okur ve arar; yazamaz, geçmişi göremez', async () 
   expect(await code(api.categories.list.query())).toBe('OK');
 
   for (const closed of [
-    api.pages.history.query({ id }),
-    api.pages.revision.query({ id, version: 1 }),
-    api.pages.create.mutate(page()),
-    api.pages.update.mutate({ ...page(), id, baseVersion: 1 }),
-    api.pages.revert.mutate({ id, version: 1, baseVersion: 1 }),
-    api.pages.delete.mutate({ id }),
-    api.categories.create.mutate({ name: 'Yad', parentId: null }),
-    api.proposals.create.mutate({ ...page(), pageId: null, baseVersion: null }),
-    api.proposals.mine.query(),
-    api.users.list.query(),
-    api.admin.audit.query(),
+    () => api.pages.history.query({ id }),
+    () => api.pages.revision.query({ id, version: 1 }),
+    () => api.pages.create.mutate(page()),
+    () => api.pages.update.mutate({ ...page(), id, baseVersion: 1 }),
+    () => api.pages.revert.mutate({ id, version: 1, baseVersion: 1 }),
+    () => api.pages.delete.mutate({ id }),
+    () => api.categories.create.mutate({ name: 'Yad', parentId: null }),
+    () => api.proposals.create.mutate({ ...page(), pageId: null, baseVersion: null }),
+    () => api.proposals.mine.query(),
+    () => api.users.list.query(),
+    () => api.admin.audit.query(),
   ]) {
-    expect(await code(closed)).toBe('UNAUTHORIZED');
+    expect(await code(closed())).toBe('UNAUTHORIZED');
   }
 });
 

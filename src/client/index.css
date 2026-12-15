@@ -3,65 +3,65 @@
 @import '@fontsource-variable/jetbrains-mono';
 @custom-variant dark (&:is(.dark *));
 
-/* Açık tema: sade, neonsuz. */
+/* Açık tema: aynı renklerin koyu tonları, ışık yok. */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
-  --background: #f5f6fc;
-  --foreground: #151a33;
+  --radius: 1rem;
+  --background: #f6f7fc;
+  --foreground: #131729;
   --card: #ffffff;
-  --card-foreground: #151a33;
+  --card-foreground: #131729;
   --popover: #ffffff;
-  --popover-foreground: #151a33;
-  --primary: #4338ca;
+  --popover-foreground: #131729;
+  --primary: #0b7a45;
   --primary-foreground: #ffffff;
-  --secondary: #e9ebf7;
-  --secondary-foreground: #151a33;
-  --muted: #eef0f9;
-  --muted-foreground: #4d5578;
-  --accent: #e9ebf7;
-  --accent-foreground: #151a33;
-  --destructive: #b4233c;
+  --secondary: #e9ebf6;
+  --secondary-foreground: #131729;
+  --muted: #eef0f8;
+  --muted-foreground: #4b536f;
+  --accent: #e9ebf6;
+  --accent-foreground: #131729;
+  --destructive: #c01840;
   --destructive-foreground: #ffffff;
-  --border: #d9dcef;
-  --input: #bfc4e0;
-  --ring: #4338ca;
+  --border: #d9dced;
+  --input: #bfc4df;
+  --ring: #1d4ed8;
   --warning: #865700;
-  --success: #0f7048;
-  --neon-cyan: #066f8f;
-  --neon-pink: #b81a6b;
-  --neon-violet: #6236d6;
-  --neon-green: #0f7048;
+  --success: #0b7a45;
+  --neon-red: #c01840;
+  --neon-blue: #1d4ed8;
+  --neon-green: #0b7a45;
+  --neon-violet: #6d28d9;
 }
 
-/* Koyu tema (varsayılan): neon. */
+/* Koyu tema (varsayılan): kırmızı, mavi, terminal yeşili. */
 .dark {
   color-scheme: dark;
-  --background: #070a14;
-  --foreground: #e6ecff;
-  --card: #0d1224;
-  --card-foreground: #e6ecff;
-  --popover: #0d1224;
-  --popover-foreground: #e6ecff;
-  --primary: #22e4ff;
-  --primary-foreground: #04121a;
-  --secondary: #151d38;
-  --secondary-foreground: #e6ecff;
-  --muted: #121931;
-  --muted-foreground: #96a2c9;
-  --accent: #151d38;
-  --accent-foreground: #e6ecff;
-  --destructive: #ff6b81;
+  --background: #05060c;
+  --foreground: #eef2ff;
+  --card: #0c0f1b;
+  --card-foreground: #eef2ff;
+  --popover: #0c0f1b;
+  --popover-foreground: #eef2ff;
+  --primary: #39ff88;
+  --primary-foreground: #03130a;
+  --secondary: #171b2c;
+  --secondary-foreground: #eef2ff;
+  --muted: #141829;
+  --muted-foreground: #a3adcb;
+  --accent: #171b2c;
+  --accent-foreground: #eef2ff;
+  --destructive: #ff6b82;
   --destructive-foreground: #25050b;
-  --border: #1f2a4d;
-  --input: #2d3a68;
-  --ring: #22e4ff;
+  --border: #252a3f;
+  --input: #333a57;
+  --ring: #4a9dff;
   --warning: #ffc857;
-  --success: #35f0a0;
-  --neon-cyan: #22e4ff;
-  --neon-pink: #ff3ea5;
-  --neon-violet: #8b5cff;
-  --neon-green: #35f0a0;
+  --success: #39ff88;
+  --neon-red: #ff3b5c;
+  --neon-blue: #4a9dff;
+  --neon-green: #39ff88;
+  --neon-violet: #b36bff;
 }
 
 @theme inline {
@@ -88,12 +88,12 @@
   --color-ring: var(--ring);
   --color-warning: var(--warning);
   --color-success: var(--success);
-  --color-neon-cyan: var(--neon-cyan);
-  --color-neon-pink: var(--neon-pink);
-  --color-neon-violet: var(--neon-violet);
+  --color-neon-red: var(--neon-red);
+  --color-neon-blue: var(--neon-blue);
   --color-neon-green: var(--neon-green);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-neon-violet: var(--neon-violet);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
@@ -101,66 +101,107 @@
 @layer base {
   * { @apply border-border outline-ring/60; }
   body { @apply bg-background text-foreground antialiased; }
+  /* Yavaşça kayan ışık bulutları; "hareketi azalt" açıksa durur. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(38% 34% at 22% 24%, color-mix(in srgb, var(--neon-red) var(--aurora), transparent), transparent 70%),
+      radial-gradient(40% 36% at 80% 30%, color-mix(in srgb, var(--neon-blue) var(--aurora), transparent), transparent 70%),
+      radial-gradient(36% 32% at 50% 82%, color-mix(in srgb, var(--neon-green) calc(var(--aurora) * 0.6), transparent), transparent 70%);
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  :root { --aurora: 12%; }
+  .dark { --aurora: 34%; }
   h1 { @apply text-3xl font-bold tracking-tight text-balance break-words; }
   h2 { @apply text-xl font-semibold tracking-tight; }
   a { text-underline-offset: 3px; }
-  ::selection { background: color-mix(in srgb, var(--neon-violet) 40%, transparent); }
+  ::selection { background: color-mix(in srgb, var(--neon-blue) 40%, transparent); }
+}
+
+@keyframes drift {
+  to { transform: translate3d(4%, -3%, 0) scale(1.08); }
+}
+@keyframes blink {
+  50% { opacity: 0; }
 }
 
 @layer components {
-  /* İçerik kutusu */
-  .panel { @apply rounded-xl border bg-card p-4 sm:p-6; }
+  /* Cam kutu. Arkası zaten yumuşak olduğu için bulanıklaştırmaya gerek yok (telefonda ağır). */
+  .panel, .neon-card { @apply rounded-2xl border bg-card/75 p-4; }
+  .panel { @apply sm:p-6; }
+  .dark .panel, .dark .neon-card { border-color: rgb(255 255 255 / 0.11); }
 
-  /* Neon çerçeveli kart; renk --neon ile seçilir. */
-  .neon-card {
-    @apply relative rounded-xl border bg-card p-4;
-    border-color: color-mix(in srgb, var(--neon, var(--neon-cyan)) 45%, var(--border));
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  }
-  .neon-card:hover, .neon-card:focus-within { border-color: var(--neon, var(--neon-cyan)); }
-  .dark .neon-card:hover, .dark .neon-card:focus-within {
-    box-shadow: 0 0 28px -6px var(--neon, var(--neon-cyan)), inset 0 0 18px -14px var(--neon, var(--neon-cyan));
+  /* Renk --neon ile seçilir. */
+  .neon-card { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+  .neon-card:hover, .neon-card:focus-within {
+    border-color: var(--neon, var(--neon-blue));
+    box-shadow: 0 12px 36px -14px var(--neon, var(--neon-blue));
     transform: translateY(-3px);
   }
 
-  /* Liste satırı: üzerine gelince kenarında ışık çizgisi. */
-  .glow-row { @apply border-l-2 border-transparent px-3 transition-colors hover:border-neon-pink hover:bg-muted; }
+  .glow-row { @apply rounded-lg border-l-2 border-transparent px-3 transition-colors hover:border-neon-red hover:bg-muted/70; }
 
-  .dark .neon-title { text-shadow: 0 0 24px color-mix(in srgb, var(--neon-violet) 75%, transparent); }
-  .dark .neon-logo { text-shadow: 0 0 6px var(--neon-cyan), 0 0 18px color-mix(in srgb, var(--neon-cyan) 60%, transparent); }
-
-  .grid-lines {
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--neon-violet) 14%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in srgb, var(--neon-violet) 14%, transparent) 1px, transparent 1px);
-    background-size: 32px 32px;
+  .gradient-text {
+    background: linear-gradient(90deg, var(--neon-red), var(--neon-blue) 50%, var(--neon-green));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
+  .cursor { display: inline-block; width: 0.55em; height: 1em; vertical-align: -0.15em; background: var(--neon-green); animation: blink 1s steps(1) infinite; }
 
-  .dark [data-slot='input']:focus-visible, .dark [data-slot='textarea']:focus-visible {
-    box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 18px -4px var(--neon-cyan);
-  }
-  .dark button.bg-primary:hover, .dark a.bg-primary:hover { box-shadow: 0 0 20px -2px var(--neon-cyan); }
-  .dark [data-slot='alert-dialog-content'] { border-color: var(--neon-violet); box-shadow: 0 0 40px -12px var(--neon-violet); }
 }
+
+/* shadcn bileşenleri. Katman dışında: Tailwind sınıflarını ezsin. */
+[data-slot='button'] { border-radius: 999px; }
+/* Beyaz yazı okunsun diye geçişin tonları koyu; parlaklık gölgeden gelir. */
+[data-slot='button'][data-variant='default'] {
+  background-image: linear-gradient(90deg, #cc1c46, #2457d6);
+  color: #fff;
+  transition: box-shadow 0.2s, filter 0.2s;
+}
+[data-slot='button'][data-variant='default']:hover { filter: brightness(1.12); }
+.dark [data-slot='button'][data-variant='default'] { box-shadow: 0 0 22px -8px var(--neon-blue); }
+.dark [data-slot='button'][data-variant='default']:hover { box-shadow: 0 0 30px -6px var(--neon-blue); }
+.dark [data-slot='input']:focus-visible, .dark [data-slot='textarea']:focus-visible {
+  box-shadow: 0 0 0 1px var(--neon-blue), 0 0 20px -4px var(--neon-blue);
+}
+.dark [data-slot='alert-dialog-content'] { border-color: var(--neon-blue); box-shadow: 0 0 48px -14px var(--neon-blue); }
 
 /* Markdown çıktısı (.doc): uzun metin parlamaz. */
 @layer components {
   .doc { @apply max-w-[72ch] leading-7 break-words; }
   .doc > :first-child > :first-child, .doc > :first-child { margin-top: 0; }
   .doc > * + * { @apply mt-4; }
-  .doc h1 { @apply mt-8 text-2xl font-bold; }
-  .doc h2 { @apply mt-10 border-b pb-2 text-xl font-semibold; scroll-margin-top: 5rem; }
-  .doc h3 { @apply mt-6 text-lg font-semibold; scroll-margin-top: 5rem; }
-  .doc h1 { scroll-margin-top: 5rem; }
+  .doc h1 { @apply mt-8 text-2xl font-bold; scroll-margin-top: 7rem; }
+  .doc h2 { @apply mt-10 border-b pb-2 text-xl font-semibold; scroll-margin-top: 7rem; }
+  .doc h3 { @apply mt-6 text-lg font-semibold; scroll-margin-top: 7rem; }
   .doc h4, .doc h5, .doc h6 { @apply mt-4 font-semibold; }
   .doc a { @apply text-primary underline; }
   .doc ul { @apply list-disc pl-6; }
   .doc ol { @apply list-decimal pl-6; }
-  .doc li::marker { color: var(--neon-cyan); }
-  .doc blockquote { @apply border-l-4 border-neon-pink pl-4 text-muted-foreground; }
-  .doc code { @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]; }
-  .doc pre { @apply overflow-x-auto rounded-lg border bg-muted p-4; border-color: color-mix(in srgb, var(--neon-violet) 55%, var(--border)); }
-  .dark .doc pre { box-shadow: 0 0 22px -10px var(--neon-violet); color: var(--neon-green); }
+  .doc li::marker { color: var(--neon-green); }
+  .doc blockquote { @apply border-l-4 border-neon-red pl-4 text-muted-foreground; }
+  .doc code { @apply rounded-md bg-muted px-1 py-0.5 font-mono text-[0.9em]; }
+  .doc pre { @apply overflow-x-auto rounded-xl border bg-muted p-4; border-color: color-mix(in srgb, var(--neon-green) 35%, var(--border)); }
+  /* Kod bloğu küçük bir terminal penceresi gibi. */
+  .doc pre::before {
+    content: '● ● ●';
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    background: linear-gradient(90deg, var(--neon-red) 0 33%, var(--neon-blue) 33% 66%, var(--neon-green) 66%);
+    background-size: 2.6rem 100%;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .doc pre { background: #070a12; color: var(--neon-green); }
   .doc pre code { @apply bg-transparent p-0; }
   .doc table { @apply block overflow-x-auto border-collapse; }
   .doc th, .doc td { @apply border px-3 py-1.5 text-left; }

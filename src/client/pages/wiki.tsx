@@ -49,9 +49,9 @@ export function PageView({ id, user }: { id: number; user: User }) {
 
   return (
     <article className="space-y-6">
-      <header className="grid-lines space-y-2 rounded-2xl border p-4 sm:p-6">
-        <p className="font-mono text-sm text-neon-cyan">{categoryName(categories.data ?? [], categoryId)}</p>
-        <h1 className="neon-title">{title}</h1>
+      <header className="panel space-y-2">
+        <p className="font-mono text-sm text-neon-green">{categoryName(categories.data ?? [], categoryId)}</p>
+        <h1 className="text-4xl">{title}</h1>
         <p className="text-sm text-muted-foreground">
           Versiya {version}, {updatedByName}, {formatDate(updatedAt)}
         </p>
@@ -83,7 +83,7 @@ export function PageView({ id, user }: { id: number; user: User }) {
             </ul>
           </nav>
         )}
-        <div ref={body} className="panel min-w-0 flex-1"><Markdown>{content}</Markdown></div>
+        <div ref={body} className="min-w-0 flex-1 rounded-2xl border bg-card p-5 sm:p-8"><Markdown>{content}</Markdown></div>
       </div>
     </article>
   );
@@ -159,7 +159,7 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
         else create.mutate(draft);
       }}
     >
-      <h1 className="neon-title">{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
+      <h1>{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
       {propose && <p className="text-sm text-muted-foreground">Təklif mentor təsdiq etdikdən sonra dərc olunacaq.</p>}
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label="Başlıq" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required minLength={2} maxLength={150} />

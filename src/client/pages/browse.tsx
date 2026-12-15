@@ -11,7 +11,7 @@ export function Search() {
   const categories = useQuery(trpc.categories.list.queryOptions());
   return (
     <div className="space-y-4">
-      <h1 className="neon-title">{q ? `"${q}" üzrə axtarış` : 'Axtarış'}</h1>
+      <h1>{q ? `"${q}" üzrə axtarış` : 'Axtarış'}</h1>
       <ErrorText error={results.error} />
       {results.data && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -34,7 +34,7 @@ export function Recent() {
   const changes = useQuery(trpc.pages.recent.queryOptions());
   return (
     <div className="space-y-4">
-      <h1 className="neon-title">Son dəyişikliklər</h1>
+      <h1>Son dəyişikliklər</h1>
       <ErrorText error={changes.error} />
       {changes.data?.length === 0 && <p className="text-muted-foreground">Hələ dəyişiklik yoxdur.</p>}
       <ul className="panel space-y-1 empty:hidden">

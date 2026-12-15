@@ -48,7 +48,7 @@ export function Audit() {
   };
   return (
     <section className="space-y-4">
-      <h1 className="neon-title">Audit jurnalı</h1>
+      <h1>Audit jurnalı</h1>
       <p className="text-sm text-muted-foreground">Son 200 qeyd.</p>
       <ErrorText error={audit.error} />
       <div className="panel">
@@ -130,7 +130,7 @@ export function Users({ me }: { me: User }) {
   return (
     <section className="space-y-4">
       <Usage />
-      <h1 className="neon-title">İstifadəçilər</h1>
+      <h1>İstifadəçilər</h1>
       <ErrorText error={error} />
       {temp && (
         <Alert role="status">

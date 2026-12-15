@@ -32,7 +32,7 @@ export function ProposalList({ user }: { user: User }) {
   const list = reviewer ? pending : mine;
   return (
     <div className="space-y-4">
-      <h1 className="neon-title">{reviewer ? 'Təsdiq gözləyən təkliflər' : 'Təkliflərim'}</h1>
+      <h1>{reviewer ? 'Təsdiq gözləyən təkliflər' : 'Təkliflərim'}</h1>
       {!reviewer && <p className="text-sm text-muted-foreground">Eyni vaxtda ən çoxu {LIMITS.pendingPerStudent} gözləyən təklif.</p>}
       <ErrorText error={list.error} />
       {list.data?.length === 0 && <p className="text-muted-foreground">{reviewer ? 'Gözləyən təklif yoxdur.' : 'Hələ təklif göndərməmisiniz.'}</p>}
@@ -67,7 +67,7 @@ export function ProposalView({ id, user }: { id: number; user: User }) {
     <article className="space-y-4">
       <header className="space-y-2 border-b pb-3">
         <p className="text-sm text-muted-foreground">{isNew ? 'Yeni səhifə təklifi' : 'Dəyişiklik təklifi'}</p>
-        <h1 className="neon-title">{p.title}</h1>
+        <h1>{p.title}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>{p.authorName}, {formatDate(p.createdAt)}</span>
           <StatusBadge status={p.status} />

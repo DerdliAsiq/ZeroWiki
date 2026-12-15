@@ -32,7 +32,7 @@ export function Categories() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="neon-title">Kateqoriyalar</h1>
+      <h1>Kateqoriyalar</h1>
       <form
         className="space-y-3"
         onSubmit={(e) => {

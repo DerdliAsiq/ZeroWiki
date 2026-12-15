@@ -17,7 +17,7 @@ import { canEdit, EditPage, NewPage, PageView } from './pages/wiki.tsx';
 import { trpc, type User } from './trpc.ts';
 
 const NAV_LINK =
-  'rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-primary aria-[current=page]:bg-muted aria-[current=page]:text-primary dark:aria-[current=page]:shadow-[inset_0_-2px_0_var(--neon-cyan)]';
+  'rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary';
 
 function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
@@ -66,9 +66,12 @@ function Layout({ user, onSearch, children }: { user: User; onSearch: () => void
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-2">
         Əsas məzmuna keç
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur dark:shadow-[0_1px_24px_-12px_var(--neon-violet)]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-          <Link href="/" className="neon-logo font-mono text-lg font-bold text-primary">ZeroWiki</Link>
+      {/* Havada duran yuvarlak çubuk. */}
+      <header className="sticky top-3 z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-7xl rounded-[1.75rem] border bg-card/70 backdrop-blur-lg dark:border-white/10 dark:shadow-[0_8px_40px_-20px_var(--neon-blue)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+          <Link href="/" className="font-mono text-lg font-bold whitespace-nowrap">
+            <span aria-hidden="true" className="text-neon-green">&gt;_</span> ZeroWiki
+          </Link>
           {/* Orta genişlikte menü ikinci satıra iner; telefonda çekmeceye. */}
           <nav aria-label="Əsas" className="order-last hidden w-full flex-wrap gap-1 lg:flex xl:order-none xl:w-auto">{nav}</nav>
           <div className="ml-auto flex items-center gap-2">
@@ -87,7 +90,7 @@ function Layout({ user, onSearch, children }: { user: User; onSearch: () => void
               <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
                 <Dialog.Content
-                  className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-4 overflow-y-auto border-l border-primary bg-popover p-4 dark:shadow-[0_0_40px_-10px_var(--neon-cyan)]"
+                  className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-4 overflow-y-auto border-l border-primary bg-popover p-4 dark:shadow-[0_0_40px_-10px_var(--neon-green)]"
                   // Açık sayfanın bağlantısına basılınca da kapansın.
                   onClick={(e) => { if ((e.target as Element).closest('a')) setOpenAt(null); }}
                 >
@@ -115,7 +118,7 @@ function Docs({ children }: { children: ReactNode }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="hidden lg:block">
-        <div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto pb-8 xl:top-20"><CategoryNav /></div>
+        <div className="panel sticky top-32 max-h-[calc(100dvh-9rem)] overflow-y-auto sm:p-4 xl:top-24"><CategoryNav /></div>
       </aside>
       <div className="min-w-0">{children}</div>
     </div>

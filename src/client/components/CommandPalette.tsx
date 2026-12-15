@@ -22,7 +22,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
-        <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-primary bg-popover dark:shadow-[0_0_48px_-12px_var(--neon-cyan)]">
+        <Dialog.Content className="fixed top-[12vh] left-1/2 z-50 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-primary bg-popover dark:shadow-[0_0_48px_-12px_var(--neon-green)]">
           <Dialog.Title className="sr-only">Axtarış</Dialog.Title>
           <Dialog.Description className="sr-only">Söz yazın, ox düymələri ilə seçib Enter basın.</Dialog.Description>
           <Results close={() => onOpenChange(false)} />
@@ -77,7 +77,7 @@ function Results({ close }: { close: () => void }) {
           <li
             key={item.key} id={`palette-${item.key}`} role="option" aria-selected={i === selected}
             onMouseMove={() => setActive(i)} onClick={() => go(item.href)}
-            className="flex cursor-pointer items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 aria-selected:border-neon-pink aria-selected:bg-muted"
+            className="flex cursor-pointer items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 aria-selected:border-neon-red aria-selected:bg-muted"
           >
             <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             {item.label}

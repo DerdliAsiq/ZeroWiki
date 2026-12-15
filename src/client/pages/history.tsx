@@ -10,7 +10,7 @@ export function History({ id }: { id: number }) {
   const history = useQuery(trpc.pages.history.queryOptions({ id }));
   return (
     <div className="space-y-4">
-      <h1 className="neon-title">Versiya tarixçəsi</h1>
+      <h1>Versiya tarixçəsi</h1>
       <p><Link href={`/p/${id}`} className="text-primary underline">Səhifəyə qayıt</Link></p>
       <ErrorText error={history.error} />
       <ul className="panel space-y-1 empty:hidden">
@@ -37,7 +37,7 @@ export function Revision({ id, version, user }: { id: number; version: number; u
 
   return (
     <div className="space-y-4">
-      <h1 className="neon-title">Versiya {version}: {current.title}</h1>
+      <h1>Versiya {version}: {current.title}</h1>
       <p><Link href={`/p/${id}/history`} className="text-primary underline">Tarixçəyə qayıt</Link></p>
       {canEdit(user) && page.data && page.data.version !== version && (
         <Confirm

@@ -10,7 +10,7 @@ export function NetworkBackground() {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d')!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const colors = ['--neon-cyan', '--neon-violet', '--neon-pink'].map((v) => getComputedStyle(canvas).getPropertyValue(v));
+    const colors = ['--neon-green', '--neon-blue', '--neon-red'].map((v) => getComputedStyle(canvas).getPropertyValue(v));
     let width = 0, height = 0, frame = 0;
     let dots: { x: number; y: number; vx: number; vy: number }[] = [];
     let mouse = { x: -999, y: -999 };

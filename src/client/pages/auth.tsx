@@ -16,9 +16,11 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-4">
       <NetworkBackground />
-      <p className="neon-logo text-center font-mono text-3xl font-bold text-primary">ZeroWiki</p>
-      <h1 className="neon-title text-center text-2xl">{title}</h1>
-      <Card className="bg-card/90 backdrop-blur dark:border-neon-violet/60 dark:shadow-[0_0_44px_-14px_var(--neon-violet)]">
+      <p className="text-center font-mono text-3xl font-bold">
+        <span className="text-neon-green">&gt;_</span> <span className="gradient-text">ZeroWiki</span>
+      </p>
+      <h1 className="text-center text-2xl">{title}</h1>
+      <Card className="bg-card/90 backdrop-blur dark:border-neon-blue/50 dark:shadow-[0_0_48px_-14px_var(--neon-blue)]">
         <CardContent>{children}</CardContent>
       </Card>
     </main>

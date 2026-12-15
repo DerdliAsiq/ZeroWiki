@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { type Output, trpc, type User } from '../trpc.ts';
 import { formatDate } from './wiki.tsx';
 
-export const ROLE_NAMES = { admin: 'Admin', mentor: 'Mentor', student: 'Tələbə' };
+export const ROLE_NAMES: Record<string, string> = { admin: 'Admin', student: 'Tələbə' };
 const STATUS_NAMES = { pending: 'Təsdiqlənməyib', active: 'Aktiv', disabled: 'Deaktiv' };
 
 function Usage() {
@@ -43,7 +43,8 @@ export function Audit() {
   const audit = useQuery(trpc.admin.audit.queryOptions());
   const describe = ({ details }: Output['admin']['audit'][number]) => {
     const { title, name, email, from, to } = details;
-    const role = (value: string | number) => ROLE_NAMES[value as User['role']];
+    // Eski denetim kayıtlarında silinmiş "mentor" rolü olabilir.
+    const role = (value: string | number) => ROLE_NAMES[value] ?? value;
     return [title ?? name ?? email, from && `${role(from)} → ${role(to!)}`].filter(Boolean).join(', ');
   };
   return (

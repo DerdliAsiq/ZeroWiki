@@ -9,8 +9,7 @@ Hesapsız ziyaretçi sayfaları, kategorileri, aramayı ve son değişiklikleri 
 | Rol | Yapabildikleri |
 |---|---|
 | Tələbə (student) | Okur; yeni sayfa ve değişiklik önerir; önerilerinin durumunu görür, bekleyeni geri çeker |
-| Mentor | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir |
-| Admin | Mentorun yaptıkları; rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
+| Admin | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir; rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
 
 Kayıt herkese açıktır: kişi e-postasına gelen kodu girince hesabı açılır. Admin onayı yoktur; admin hesabı kapatabilir.
 

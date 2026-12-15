@@ -12,7 +12,7 @@ import { Markdown } from '../components/Markdown.tsx';
 import { type Output, trpc, type User } from '../trpc.ts';
 
 export type Category = Output['categories']['list'][number];
-export const canEdit = (user: User | null) => !!user && user.role !== 'student';
+export const canEdit = (user: User | null) => user?.role === 'admin';
 // Elle biçimlenir: bazı tarayıcılarda "az-AZ" verisi yok ("M12" gibi çıkıyor).
 export const formatDate = (value: string) => {
   const d = new Date(value);
@@ -208,7 +208,7 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
       }}
     >
       <h1>{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
-      {propose && <p className="text-sm text-muted-foreground">Təklif mentor təsdiq etdikdən sonra dərc olunacaq.</p>}
+      {propose && <p className="text-sm text-muted-foreground">Təklif admin təsdiq etdikdən sonra dərc olunacaq.</p>}
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label="Başlıq" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required minLength={2} maxLength={150} />
         <div className="space-y-1.5">

@@ -1,6 +1,6 @@
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from 'drizzle-orm/pg-core';
 
-export const role = pgEnum('role', ['admin', 'mentor', 'student']);
+export const role = pgEnum('role', ['admin', 'student']);
 export const userStatus = pgEnum('user_status', ['pending', 'active', 'disabled']);
 export const feedbackKind = pgEnum('feedback_kind', ['useful', 'outdated']);
 export const proposalStatus = pgEnum('proposal_status', ['pending', 'approved', 'rejected', 'withdrawn']);

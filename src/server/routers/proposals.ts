@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { LIMITS } from '../../shared/rules.ts';
 import { audit, db, type Tx } from '../db/index.ts';
 import { pages, proposals, revisions, users } from '../db/schema.ts';
-import { mentorProcedure, protectedProcedure, router, studentProcedure } from '../trpc.ts';
+import { adminProcedure, protectedProcedure, router, studentProcedure } from '../trpc.ts';
 import { checkCategory, conflict, createPage, pageFields, updatePage } from './pages.ts';
 
 const id = z.int().positive();
@@ -74,7 +74,7 @@ export const proposalsRouter = router({
     db.select(listColumns).from(proposals).where(eq(proposals.authorId, ctx.user.id)).orderBy(desc(proposals.id)),
   ),
 
-  pending: mentorProcedure.query(() =>
+  pending: adminProcedure.query(() =>
     db
       .select({ ...listColumns, authorName: users.name })
       .from(proposals)
@@ -110,7 +110,7 @@ export const proposalsRouter = router({
     db.transaction(async (tx) => { await resolve(tx, input.id, { status: 'withdrawn' }, ctx.user.id); }),
   ),
 
-  approve: mentorProcedure.input(byId).mutation(({ ctx, input }) =>
+  approve: adminProcedure.input(byId).mutation(({ ctx, input }) =>
     db.transaction(async (tx) => {
       // Sayfa yazımı başarısız olursa (çakışma, sınır) işlem geri alınır, öneri bekler kalır.
       const p = await resolve(tx, input.id, { status: 'approved', reviewerId: ctx.user.id });
@@ -124,7 +124,7 @@ export const proposalsRouter = router({
     }),
   ),
 
-  reject: mentorProcedure
+  reject: adminProcedure
     .input(z.object({ id, reason: z.string().trim().min(3, 'Rədd səbəbini yazın').max(1000).refine((s) => !s.includes('\0')) }))
     .mutation(({ ctx, input }) =>
       db.transaction(async (tx) => {

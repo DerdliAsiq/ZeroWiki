@@ -110,7 +110,7 @@ export function ProposalView({ id, user }: { id: number; user: User }) {
         <Confirm
           trigger={<Button variant="outline">Təklifi geri götür</Button>}
           title="Təklif geri götürülsün?"
-          description="Mentorlar onu daha nəzərdən keçirməyəcək."
+          description="Admin onu daha nəzərdən keçirməyəcək."
           action="Geri götür"
           onConfirm={() => withdraw.mutate({ id })}
         />

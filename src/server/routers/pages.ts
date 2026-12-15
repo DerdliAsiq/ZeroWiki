@@ -6,7 +6,7 @@ import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
 import { hit } from '../auth.ts';
 import { audit, db, type Tx } from '../db/index.ts';
 import { categories, feedbackKind, pageFeedback, pages, proposals, revisions, users } from '../db/schema.ts';
-import { adminProcedure, mentorProcedure, protectedProcedure, publicProcedure, router } from '../trpc.ts';
+import { adminProcedure, protectedProcedure, publicProcedure, router } from '../trpc.ts';
 
 // Postgres metinde NUL karakteri kabul etmez.
 const noNul = (s: string) => !s.includes('\0');
@@ -138,8 +138,8 @@ export const pagesRouter = router({
       await db.insert(pageFeedback).values({ pageId: input.id, userId: ctx.user.id, kind: input.kind }).onConflictDoNothing();
     }),
 
-  // Mentor ve admin için: en çok "köhnəlib" alan sayfalar.
-  outdated: mentorProcedure.query(() =>
+  // Admin için: en çok "köhnəlib" alan sayfalar.
+  outdated: adminProcedure.query(() =>
     db
       .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId, votes: count() })
       .from(pageFeedback)
@@ -168,11 +168,11 @@ export const pagesRouter = router({
       .limit(30);
   }),
 
-  create: mentorProcedure.input(pageFields).mutation(({ ctx, input }) =>
+  create: adminProcedure.input(pageFields).mutation(({ ctx, input }) =>
     db.transaction(async (tx) => ({ id: (await createPage(tx, input, ctx.user.id)).id })),
   ),
 
-  update: mentorProcedure
+  update: adminProcedure
     .input(pageFields.extend({ id: z.int().positive(), baseVersion: z.int().positive() }))
     .mutation(({ ctx, input: { id, baseVersion, ...fields } }) =>
       db.transaction(async (tx) => ({ version: (await updatePage(tx, id, baseVersion, fields, ctx.user.id)).version })),
@@ -207,7 +207,7 @@ export const pagesRouter = router({
   }),
 
   // Eski başlık ve metin yeni bir sürüm olarak yazılır; kategori değişmez.
-  revert: mentorProcedure
+  revert: adminProcedure
     .input(byId.extend({ version: z.int().positive(), baseVersion: z.int().positive() }))
     .mutation(({ ctx, input }) =>
       db.transaction(async (tx) => {

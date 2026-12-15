@@ -37,12 +37,11 @@ export const protectedProcedure = sessionProcedure.use(({ ctx, next }) => {
   return next();
 });
 
-const withRole = (...roles: ('admin' | 'mentor' | 'student')[]) =>
+const withRole = (...roles: ('admin' | 'student')[]) =>
   protectedProcedure.use(({ ctx, next }) => {
     if (!roles.includes(ctx.user.role)) throw new TRPCError({ code: 'FORBIDDEN', message: 'Buna icazəniz yoxdur' });
     return next();
   });
 
 export const studentProcedure = withRole('student');
-export const mentorProcedure = withRole('mentor', 'admin');
 export const adminProcedure = withRole('admin');

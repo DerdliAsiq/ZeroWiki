@@ -11,7 +11,7 @@ export const PASSWORD = 'Test-parolu-2026';
 let hash: string;
 let counter = 0;
 
-export async function makeUser(role: 'admin' | 'mentor' | 'student' = 'student', status: 'pending' | 'active' = 'active') {
+export async function makeUser(role: 'admin' | 'student' = 'student', status: 'pending' | 'active' = 'active') {
   hash ??= await hashPassword(PASSWORD);
   const email = `u${process.pid}-${Date.now()}-${++counter}@test.local`;
   const [user] = await db.insert(users).values({ email, name: `Test ${role}`, passwordHash: hash, role, status }).returning();
@@ -46,7 +46,7 @@ export function makeClient(base: string) {
   return { api, jar };
 }
 
-export async function login(base: string, role: 'admin' | 'mentor' | 'student' = 'student') {
+export async function login(base: string, role: 'admin' | 'student' = 'student') {
   const user = await makeUser(role);
   const client = makeClient(base);
   await client.api.auth.login.mutate({ email: user.email, password: PASSWORD });

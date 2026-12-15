@@ -65,7 +65,7 @@ export function Recent({ member }: { member: boolean }) {
   );
 }
 
-/** Mentor ve admin için: üyelerin "köhnəlib" dediği sayfalar. Sayfa yeniden yazılınca listeden düşer. */
+/** Admin için: üyelerin "köhnəlib" dediği sayfalar. Sayfa yeniden yazılınca listeden düşer. */
 export function Outdated() {
   const list = useQuery(trpc.pages.outdated.queryOptions());
   const categories = useQuery(trpc.categories.list.queryOptions());

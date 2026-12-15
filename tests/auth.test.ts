@@ -35,12 +35,12 @@ test('kayıt olan kişi kodu girince hesabı açılır ve oturum başlar', async
 });
 
 test('aynı e-postayla ikinci kayıt mevcut hesabı değiştirmez', async () => {
-  const user = await makeUser('mentor');
+  const user = await makeUser('admin');
   const { api } = makeClient(server.base);
   await api.auth.register.mutate({ name: 'Başqası', email: user.email, password: 'Basqa-parol-12345' });
   expect(await code(api.auth.login.mutate({ email: user.email, password: 'Basqa-parol-12345' }))).toBe('UNAUTHORIZED');
   await api.auth.login.mutate({ email: user.email, password: PASSWORD });
-  expect((await api.auth.me.query())?.role).toBe('mentor');
+  expect((await api.auth.me.query())?.role).toBe('admin');
 });
 
 test('zayıf şifre reddedilir', async () => {
@@ -50,10 +50,10 @@ test('zayıf şifre reddedilir', async () => {
   }
 });
 
-test('mentor ve öğrenci kullanıcı yönetemez', async () => {
+test('öğrenci kullanıcı yönetemez', async () => {
   const target = await makeUser('student');
-  for (const role of ['mentor', 'student'] as const) {
-    const { api } = await login(server.base, role);
+  {
+    const { api } = await login(server.base, 'student');
     expect(await code(api.users.list.query())).toBe('FORBIDDEN');
     expect(await code(api.users.setActive.mutate({ id: target.id, active: false }))).toBe('FORBIDDEN');
     expect(await code(api.users.setRole.mutate({ id: target.id, role: 'admin' }))).toBe('FORBIDDEN');
@@ -98,7 +98,7 @@ test('geçici şifreyle giren kullanıcı şifresini değiştirmeden işlem yapa
 test('rol değişikliği ve hesap kapatma denetim kaydına yazılır', async () => {
   const admin = await login(server.base, 'admin');
   const target = await makeUser('student');
-  await admin.api.users.setRole.mutate({ id: target.id, role: 'mentor' });
+  await admin.api.users.setRole.mutate({ id: target.id, role: 'admin' });
   await admin.api.users.setActive.mutate({ id: target.id, active: false });
   const rows = await db.execute(sql`select action from audit_log where actor_id = ${admin.user.id} order by id`);
   expect(rows.map((r) => r.action)).toEqual(['role_change', 'disable_user']);

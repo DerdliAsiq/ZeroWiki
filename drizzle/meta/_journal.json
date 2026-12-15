@@ -43,6 +43,13 @@
       "when": 1797350989414,
       "tag": "0005_kategori_simgesi",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797351790719,
+      "tag": "0006_mentor_kaldir",
+      "breakpoints": true
     }
   ]
 }

@@ -65,7 +65,7 @@ function RecentTerminal() {
   );
 }
 
-export function Home({ user, onSearch }: { user: User; onSearch: () => void }) {
+export function Home({ user, onSearch }: { user: User | null; onSearch: () => void }) {
   const pages = useQuery(trpc.pages.list.queryOptions());
   const categories = useQuery(trpc.categories.list.queryOptions());
   if (!pages.data || !categories.data) return <ErrorText error={pages.error ?? categories.error} />;
@@ -85,15 +85,17 @@ export function Home({ user, onSearch }: { user: User; onSearch: () => void }) {
       <section className="px-2 pt-8 pb-2 text-center sm:pt-16">
         <p className="inline-flex items-center gap-2 rounded-full border border-neon-green/40 px-3 py-1 font-mono text-xs text-neon-green">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-neon-green" />
-          yalnız klub üzvləri üçün
+          klubun açıq bilik bazası
         </p>
         <h1 className="mt-5 text-5xl leading-[1.15] font-extrabold sm:text-7xl">
           Öyrən. Qoru. <span className="gradient-text">Paylaş.</span>
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">Kibertəhlükəsizlik klubunun bilik bazası.</p>
+        <p className="mt-4 text-lg text-muted-foreground">Kibertəhlükəsizlik klubunun bilik bazası. Oxumaq üçün hesab lazım deyil.</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Button size="lg" onClick={onSearch}>Axtarışa başla</Button>
-          <Button asChild size="lg" variant="outline"><Link href="/new">{canEdit(user) ? 'Yeni səhifə' : 'Yeni səhifə təklif et'}</Link></Button>
+          <Button asChild size="lg" variant="outline">
+            {user ? <Link href="/new">{canEdit(user) ? 'Yeni səhifə' : 'Yeni səhifə təklif et'}</Link> : <Link href="/register">Klubda iştirak et</Link>}
+          </Button>
         </div>
       </section>
 

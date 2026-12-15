@@ -47,9 +47,8 @@ test('son değişiklikler en yeniden başlar ve yazarı gösterir', async () => 
 
 test('denetim kaydı ve kullanım göstergesi yalnız admine açık', async () => {
   const anonymous = makeClient(server.base).api;
-  for (const call of [anonymous.pages.search.query({ q: 'a' }), anonymous.pages.recent.query(), anonymous.admin.audit.query()]) {
-    expect(await code(call)).toBe('UNAUTHORIZED');
-  }
+  expect(await code(anonymous.admin.audit.query())).toBe('UNAUTHORIZED');
+  expect(await code(anonymous.admin.usage.query())).toBe('UNAUTHORIZED');
   for (const by of [mentor, student]) {
     expect(await code(by.api.admin.audit.query())).toBe('FORBIDDEN');
     expect(await code(by.api.admin.usage.query())).toBe('FORBIDDEN');

@@ -12,7 +12,7 @@ import { Markdown } from '../components/Markdown.tsx';
 import { type Output, trpc, type User } from '../trpc.ts';
 
 export type Category = Output['categories']['list'][number];
-export const canEdit = (user: User) => user.role !== 'student';
+export const canEdit = (user: User | null) => !!user && user.role !== 'student';
 // Elle biçimlenir: bazı tarayıcılarda "az-AZ" verisi yok ("M12" gibi çıkıyor).
 export const formatDate = (value: string) => {
   const d = new Date(value);
@@ -31,7 +31,7 @@ export function categoryName(all: Category[], id: number | null): string {
   return parent ? `${parent.name} / ${category.name}` : category.name;
 }
 
-export function PageView({ id, user }: { id: number; user: User }) {
+export function PageView({ id, user }: { id: number; user: User | null }) {
   const page = useQuery(trpc.pages.get.queryOptions({ id }));
   const categories = useQuery(trpc.categories.list.queryOptions());
   const [, navigate] = useLocation();
@@ -55,7 +55,7 @@ export function PageView({ id, user }: { id: number; user: User }) {
         <p className="text-sm text-muted-foreground">
           Versiya {version}, {updatedByName}, {formatDate(updatedAt)}
         </p>
-        <div className="flex flex-wrap gap-2">
+        {user && <div className="flex flex-wrap gap-2">
           <Button asChild size="sm"><Link href={`/p/${id}/edit`}>{canEdit(user) ? 'Redaktə et' : 'Dəyişiklik təklif et'}</Link></Button>
           <Button asChild size="sm" variant="outline"><Link href={`/p/${id}/history`}>Tarixçə</Link></Button>
           {user.role === 'admin' && (
@@ -67,7 +67,7 @@ export function PageView({ id, user }: { id: number; user: User }) {
               onConfirm={() => remove.mutate({ id })}
             />
           )}
-        </div>
+        </div>}
       </header>
       <ErrorText error={remove.error} />
       <div className="flex flex-col gap-6 xl:flex-row-reverse xl:justify-between">

@@ -3,7 +3,7 @@ import { and, asc, eq, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit, db } from '../db/index.ts';
 import { categories, pages } from '../db/schema.ts';
-import { mentorProcedure, protectedProcedure, router } from '../trpc.ts';
+import { mentorProcedure, publicProcedure, router } from '../trpc.ts';
 
 const id = z.int().positive();
 const name = z.string().trim().min(2, 'Ad ən azı 2 simvol olmalıdır').max(60).refine((s) => !s.includes('\0'));
@@ -16,7 +16,7 @@ async function checkUnique(value: string, parentId: number | null, exceptId = 0)
 }
 
 export const categoriesRouter = router({
-  list: protectedProcedure.query(() => db.select().from(categories).orderBy(asc(categories.name))),
+  list: publicProcedure.query(() => db.select().from(categories).orderBy(asc(categories.name))),
 
   create: mentorProcedure.input(z.object({ name, parentId: id.nullable() })).mutation(async ({ input }) => {
     if (input.parentId !== null) {

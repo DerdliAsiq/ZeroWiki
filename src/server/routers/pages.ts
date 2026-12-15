@@ -3,9 +3,10 @@ import { and, asc, count, desc, eq, getTableColumns, lte, type SQL, sql } from '
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
+import { hit } from '../auth.ts';
 import { audit, db, type Tx } from '../db/index.ts';
 import { categories, pages, proposals, revisions, users } from '../db/schema.ts';
-import { adminProcedure, mentorProcedure, protectedProcedure, router } from '../trpc.ts';
+import { adminProcedure, mentorProcedure, protectedProcedure, publicProcedure, router } from '../trpc.ts';
 
 // Postgres metinde NUL karakteri kabul etmez.
 const noNul = (s: string) => !s.includes('\0');
@@ -67,14 +68,15 @@ export async function updatePage(tx: Tx, id: number, baseVersion: number, fields
 const { searchText: _, ...pageColumns } = getTableColumns(pages);
 
 export const pagesRouter = router({
-  list: protectedProcedure.query(() =>
+  // Okuma herkese açık; yazma ve sürüm geçmişi üyelere.
+  list: publicProcedure.query(() =>
     db
       .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId, updatedAt: pages.updatedAt })
       .from(pages)
       .orderBy(asc(pages.title)),
   ),
 
-  get: protectedProcedure.input(byId).query(async ({ input }) => {
+  get: publicProcedure.input(byId).query(async ({ input }) => {
     const [page] = await db
       .select({ ...pageColumns, updatedByName: users.name })
       .from(pages)
@@ -85,7 +87,9 @@ export const pagesRouter = router({
   }),
 
   // Alt metin eşleşmesi; pg_trgm indeksi LIKE sorgusunu hızlandırır. Her kelime geçmeli.
-  search: protectedProcedure.input(z.object({ q: z.string().max(100).refine(noNul) })).query(({ input }) => {
+  search: publicProcedure.input(z.object({ q: z.string().max(100).refine(noNul) })).query(({ ctx, input }) => {
+    // Hesapsız istekler sunucuyu yormasın.
+    if (!ctx.user) hit(`search:${ctx.req.ip}`, 120, 60_000);
     const words = fold(input.q).split(/\s+/).filter(Boolean).slice(0, 8);
     if (words.length === 0) return [];
     const has = (column: SQL, word: string) => sql`${column} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`}`;
@@ -98,7 +102,7 @@ export const pagesRouter = router({
       .limit(50);
   }),
 
-  recent: protectedProcedure.query(() => {
+  recent: publicProcedure.query(() => {
     const approver = alias(users, 'approver');
     return db
       .select({

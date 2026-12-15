@@ -23,6 +23,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
       <Card className="bg-card/90 backdrop-blur dark:border-neon-blue/50 dark:shadow-[0_0_48px_-14px_var(--neon-blue)]">
         <CardContent>{children}</CardContent>
       </Card>
+      <a href="/" className="text-center text-sm text-muted-foreground underline hover:text-foreground">Hesabsız oxumağa davam et</a>
     </main>
   );
 }

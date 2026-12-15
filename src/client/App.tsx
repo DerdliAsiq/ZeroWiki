@@ -19,7 +19,7 @@ import { trpc, type User } from './trpc.ts';
 const NAV_LINK =
   'rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary';
 
-function Layout({ user, onSearch, children }: { user: User; onSearch: () => void; children: ReactNode }) {
+function Layout({ user, onSearch, children }: { user: User | null; onSearch: () => void; children: ReactNode }) {
   const [path] = useLocation();
   // Menü yalnız açıldığı sayfada açık kalır.
   const [openAt, setOpenAt] = useState<string | null>(null);
@@ -37,15 +37,19 @@ function Layout({ user, onSearch, children }: { user: User; onSearch: () => void
   const links: [string, string][] = [
     ['/', 'Səhifələr'],
     ['/recent', 'Son dəyişikliklər'],
-    ['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim'],
   ];
+  if (user) links.push(['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim']);
   if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar']);
-  if (user.role === 'admin') links.push(['/admin', 'İstifadəçilər'], ['/admin/audit', 'Audit']);
+  if (user?.role === 'admin') links.push(['/admin', 'İstifadəçilər'], ['/admin/audit', 'Audit']);
   const nav = links.map(([href, label]) => (
     <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} className={NAV_LINK}>{label}</Link>
   ));
-  const account = <Link href="/account" className="text-sm text-muted-foreground hover:text-primary">{user.name} ({ROLE_NAMES[user.role]})</Link>;
-  const exit = <Button variant="outline" size="sm" onClick={() => logout.mutate()}>Çıxış</Button>;
+  const account = user
+    ? <Link href="/account" className="text-sm text-muted-foreground hover:text-primary">{user.name} ({ROLE_NAMES[user.role]})</Link>
+    : <Link href="/login" className="text-sm text-muted-foreground hover:text-primary">Daxil ol</Link>;
+  const exit = user
+    ? <Button variant="outline" size="sm" onClick={() => logout.mutate()}>Çıxış</Button>
+    : <Button asChild size="sm"><Link href="/register">Qeydiyyat</Link></Button>;
 
   return (
     <>
@@ -61,13 +65,15 @@ function Layout({ user, onSearch, children }: { user: User; onSearch: () => void
           {/* Orta genişlikte menü ikinci satıra iner; telefonda çekmeceye. */}
           <nav aria-label="Əsas" className="order-last hidden w-full flex-wrap gap-1 lg:flex xl:order-none xl:w-auto">{nav}</nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onSearch} aria-keyshortcuts="Control+K">
+            <Button variant="outline" size="sm" onClick={onSearch} aria-keyshortcuts="Control+K" aria-label="Axtar">
               <SearchIcon aria-hidden="true" />
-              Axtar
+              <span className="hidden sm:inline">Axtar</span>
               <kbd className="hidden rounded border px-1 font-mono text-[11px] text-muted-foreground sm:inline">Ctrl K</kbd>
             </Button>
-            <span className="hidden lg:block">{account}</span>
-            <span className="hidden lg:block">{exit}</span>
+            {user
+              ? <span className="hidden lg:block">{account}</span>
+              : <Button asChild variant="outline" size="sm"><Link href="/login">Daxil ol</Link></Button>}
+            <span className={user ? 'hidden lg:block' : 'hidden sm:block'}>{exit}</span>
             <Dialog.Root open={openAt === path} onOpenChange={(open) => setOpenAt(open ? path : null)}>
               <Dialog.Trigger asChild>
                 <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menyu"><Menu /></Button>
@@ -110,42 +116,41 @@ function Docs({ children }: { children: ReactNode }) {
   );
 }
 
+// Hesapsız da açılan adresler; geri kalanı giriş ekranına düşer (sunucu da ayrıca denetler).
+const PUBLIC_PATH = /^\/($|search$|recent$|p\/\d+$)/;
+
 export function App() {
   const me = useQuery(trpc.auth.me.queryOptions());
+  const [path] = useLocation();
   const [searching, setSearching] = useState(false);
   if (me.data === undefined) {
     return <p role="status" className="p-6">{me.error ? me.error.message : 'Yüklənir…'}</p>;
   }
-  if (!me.data) {
-    return (
-      <Switch>
-        <Route path="/register" component={Register} />
-        <Route component={Login} />
-      </Switch>
-    );
-  }
   const user = me.data;
-  if (user.mustChangePassword) return <ChangePassword forced />;
+  if (!user && !PUBLIC_PATH.test(path)) return path === '/register' ? <Register /> : <Login />;
+  if (user?.mustChangePassword) return <ChangePassword forced />;
   return (
     <Layout user={user} onSearch={() => setSearching(true)}>
       <CommandPalette open={searching} onOpenChange={setSearching} />
       <Switch>
         <Route path="/"><Home user={user} onSearch={() => setSearching(true)} /></Route>
         <Route path="/p/:id">{({ id }) => <Docs><PageView key={id} id={Number(id)} user={user} /></Docs>}</Route>
-        <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} user={user} />}</Route>
-        <Route path="/p/:id/history">{({ id }) => <Docs><History id={Number(id)} /></Docs>}</Route>
-        <Route path="/p/:id/history/:version">
-          {({ id, version }) => <Docs><Revision key={`${id}-${version}`} id={Number(id)} version={Number(version)} user={user} /></Docs>}
-        </Route>
-        <Route path="/new"><NewPage user={user} /></Route>
-        <Route path="/proposals"><ProposalList user={user} /></Route>
-        <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>
-        {canEdit(user) && <Route path="/categories" component={Categories} />}
-        <Route path="/account"><ChangePassword /></Route>
         <Route path="/search" component={Search} />
-        <Route path="/recent" component={Recent} />
-        {user.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
-        {user.role === 'admin' && <Route path="/admin/audit" component={Audit} />}
+        <Route path="/recent"><Recent member={!!user} /></Route>
+        {user && <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} user={user} />}</Route>}
+        {user && <Route path="/p/:id/history">{({ id }) => <Docs><History id={Number(id)} /></Docs>}</Route>}
+        {user && (
+          <Route path="/p/:id/history/:version">
+            {({ id, version }) => <Docs><Revision key={`${id}-${version}`} id={Number(id)} version={Number(version)} user={user} /></Docs>}
+          </Route>
+        )}
+        {user && <Route path="/new"><NewPage user={user} /></Route>}
+        {user && <Route path="/proposals"><ProposalList user={user} /></Route>}
+        {user && <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>}
+        {canEdit(user) && <Route path="/categories" component={Categories} />}
+        {user && <Route path="/account"><ChangePassword /></Route>}
+        {user?.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
+        {user?.role === 'admin' && <Route path="/admin/audit" component={Audit} />}
         <Route><h1>Səhifə tapılmadı</h1></Route>
       </Switch>
     </Layout>

@@ -1,6 +1,8 @@
 # ZeroWiki
 
-Siber güvenlik öğrenci kulübü için üyelere özel wiki. Site metinleri Azerbaycanca.
+Siber güvenlik öğrenci kulübü wiki'si. Okumak herkese açık, yazmak üyelere. Site metinleri Azerbaycanca.
+
+Hesapsız ziyaretçi sayfaları, kategorileri, aramayı ve son değişiklikleri (yazar adlarıyla) görür. Sürüm geçmişi, öneriler ve yönetim yalnız üyelere açıktır.
 
 ## Roller
 

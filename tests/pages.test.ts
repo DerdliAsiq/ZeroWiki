@@ -18,11 +18,38 @@ afterAll(async () => { server.close(); await client.end(); });
 const page = (over: { title?: string; content?: string; categoryId?: number | null } = {}) =>
   ({ title: 'Şəbəkə təhlükəsizliyi', categoryId: null, content: '# Giriş', ...over });
 
-test('oturumsuz kimse sayfa okuyamaz', async () => {
+test('hesapsız ziyaretçi okur ve arar; yazamaz, geçmişi göremez', async () => {
+  const { id } = await mentor.api.pages.create.mutate(page({ title: 'Açıq səhifə' }));
   const { api } = makeClient(server.base);
-  expect(await code(api.pages.list.query())).toBe('UNAUTHORIZED');
-  expect(await code(api.pages.get.query({ id: 1 }))).toBe('UNAUTHORIZED');
-  expect(await code(api.categories.list.query())).toBe('UNAUTHORIZED');
+  expect((await api.pages.list.query()).map((p) => p.id)).toContain(id);
+  expect((await api.pages.get.query({ id })).updatedByName).toBe(mentor.user.name);
+  expect((await api.pages.search.query({ q: 'aciq' })).map((p) => p.id)).toContain(id);
+  expect((await api.pages.recent.query())[0]!.authorName).toBe(mentor.user.name);
+  expect(await code(api.categories.list.query())).toBe('OK');
+
+  for (const closed of [
+    api.pages.history.query({ id }),
+    api.pages.revision.query({ id, version: 1 }),
+    api.pages.create.mutate(page()),
+    api.pages.update.mutate({ ...page(), id, baseVersion: 1 }),
+    api.pages.revert.mutate({ id, version: 1, baseVersion: 1 }),
+    api.pages.delete.mutate({ id }),
+    api.categories.create.mutate({ name: 'Yad', parentId: null }),
+    api.proposals.create.mutate({ ...page(), pageId: null, baseVersion: null }),
+    api.proposals.mine.query(),
+    api.users.list.query(),
+    api.admin.audit.query(),
+  ]) {
+    expect(await code(closed)).toBe('UNAUTHORIZED');
+  }
+});
+
+test('hesapsız arama IP başına sınırlı, üyeye sınır yok', async () => {
+  const { api } = makeClient(server.base);
+  let limited = 0;
+  for (let i = 0; i < 125; i++) if ((await code(api.pages.search.query({ q: 'x' }))) === 'TOO_MANY_REQUESTS') limited++;
+  expect(limited).toBeGreaterThanOrEqual(5);
+  expect(await code(student.api.pages.search.query({ q: 'x' }))).toBe('OK');
 });
 
 test('öğrenci sayfa ve kategori yazamaz, silemez', async () => {

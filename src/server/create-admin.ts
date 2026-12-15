@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { passwordProblem } from '../shared/rules.ts';
 import { hashPassword } from './auth.ts';
 import { client, db } from './db/index.ts';
-import { sessions, users } from './db/schema.ts';
+import { emailCodes, sessions, users } from './db/schema.ts';
 
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const name = process.env.ADMIN_NAME?.trim();
@@ -22,5 +22,6 @@ const [user] = await db
   .onConflictDoUpdate({ target: users.email, set: values })
   .returning();
 await db.delete(sessions).where(eq(sessions.userId, user!.id));
+await db.delete(emailCodes).where(eq(emailCodes.userId, user!.id)); // admin e-posta kodu beklemez
 await client.end();
 console.log(`Admin hazır: ${email}`);

@@ -15,6 +15,13 @@
       "when": 1797289891758,
       "tag": "0001_guvenlik",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797295466198,
+      "tag": "0002_eposta_kodlari",
+      "breakpoints": true
     }
   ]
 }

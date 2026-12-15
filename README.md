@@ -10,7 +10,7 @@ Siber güvenlik öğrenci kulübü için üyelere özel wiki. Site metinleri Aze
 | Mentor | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir |
 | Admin | Mentorun yaptıkları; üyeleri onaylar, rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
 
-Kayıt herkese açıktır; hesap admin onaylayana kadar giriş yapamaz.
+Kayıt herkese açıktır; kişi önce e-postasına gelen kodu girer, sonra hesap admin onaylayana kadar giriş yapamaz.
 
 ## Gereksinimler
 
@@ -60,6 +60,18 @@ Aşağıdaki adımların 2. ve 3. maddeleri **canlı veritabanına yazar**.
    - Ortam değişkenleri: `DATABASE_URL` (1. maddedeki adres), `NODE_ENV=production`
    - `pnpm` bulunamazsa build komutunun başına `npm install -g pnpm@12 &&` ekleyin.
 3. **İlk admin:** kendi bilgisayarınızda `.env` içindeki `DATABASE_URL` değerini geçici olarak canlı adresle değiştirip `pnpm admin:create` çalıştırın, sonra `.env` dosyasını eski hâline getirin.
+
+### E-posta kodu (Gmail + Apps Script)
+
+Kayıt olana 6 haneli kod gider; kod girilmeden hesap admine görünmez. Gönderim, sizin Gmail hesabınızdaki küçük bir betik üzerinden yapılır (ücretsiz hesapta günde 100 alıcı).
+
+1. Tercihen kulüp için ayrı bir Gmail hesabıyla [script.google.com](https://script.google.com) adresinde yeni proje açın, [scripts/mail.gs](scripts/mail.gs) içeriğini yapıştırıp kaydedin.
+2. "Project Settings → Script properties": `SECRET` adıyla uzun, rastgele bir değer ekleyin (ör. `openssl rand -hex 32`).
+3. Editörde `test` işlevini seçip "Run" deyin, izni onaylayın. "Google bu uygulamayı doğrulamadı" uyarısı çıkar; betik sizin olduğu için "Advanced → Go to … (unsafe)" ile devam edin. Kendinize deneme mektubu gelmeli.
+4. "Deploy → New deployment → Web app": **Execute as: Me**, **Who has access: Anyone**. Verilen `.../exec` adresini kopyalayın.
+5. Render'da "Environment": `MAIL_URL` = bu adres, `MAIL_SECRET` = 2. adımdaki değer.
+
+`MAIL_URL` yoksa üretimde kod gönderilemez. Betiği değiştirirseniz "Manage deployments" üzerinden yeni sürüm yayınlayın.
 
 ### Yayından sonra mutlaka kontrol edin
 

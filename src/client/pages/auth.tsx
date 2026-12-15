@@ -27,8 +27,45 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** E-postaya gelen 6 haneli kod. Şifre de istenir: kod tek başına bir kaydı doğrulamaz. */
+function VerifyEmail({ email, password }: { email: string; password: string }) {
+  const verify = useMutation(trpc.auth.verifyEmail.mutationOptions());
+  const resend = useMutation(trpc.auth.resendCode.mutationOptions());
+  if (verify.isSuccess) {
+    return (
+      <Alert>
+        <AlertDescription>
+          E-poçtunuz təsdiqləndi. Admin hesabınızı təsdiq etdikdən sonra daxil ola bilərsiniz.
+          <a href="/login" className="text-primary underline">Giriş səhifəsinə qayıt</a>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <form className="space-y-4" onSubmit={onSubmit((v) => verify.mutate({ email, password, code: v.code! }))}>
+      <p className="text-sm">
+        {email} ünvanına göndərilən 6 rəqəmli kodu yazın. Gəlməyibsə, spam qovluğuna baxın və ya yenidən göndərin. Heç gəlmirsə,
+        bu e-poçtla hesab artıq mövcud ola bilər.
+      </p>
+      <Field
+        label="Təsdiq kodu" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
+        maxLength={6} required autoFocus className="text-center font-mono text-2xl tracking-[0.4em]"
+      />
+      <ErrorText error={verify.error ?? resend.error} />
+      {resend.isSuccess && <p role="status" className="text-sm text-success">Yeni kod göndərildi.</p>}
+      <Button type="submit" className="w-full" disabled={verify.isPending}>Təsdiqlə</Button>
+      <Button type="button" variant="ghost" className="w-full" disabled={resend.isPending} onClick={() => resend.mutate({ email, password })}>
+        Kodu yenidən göndər
+      </Button>
+    </form>
+  );
+}
+
 export function Login() {
   const login = useMutation(trpc.auth.login.mutationOptions({ onSuccess: enter }));
+  if (login.error?.data?.code === 'PRECONDITION_FAILED' && login.variables) {
+    return <Shell title="E-poçtu təsdiqləyin"><VerifyEmail {...login.variables} /></Shell>;
+  }
   return (
     <Shell title="Daxil olun">
       <form className="space-y-4" onSubmit={onSubmit((v) => login.mutate({ email: v.email!, password: v.password! }))}>
@@ -49,14 +86,9 @@ export function Register() {
   const register = useMutation(trpc.auth.register.mutationOptions());
   const [mismatch, setMismatch] = useState(false);
   return (
-    <Shell title="Qeydiyyat">
+    <Shell title={register.isSuccess ? 'E-poçtu təsdiqləyin' : 'Qeydiyyat'}>
       {register.isSuccess ? (
-        <Alert>
-          <AlertDescription>
-            Müraciətiniz göndərildi. Admin təsdiq etdikdən sonra daxil ola bilərsiniz.
-            <Link href="/login" className="text-primary underline">Giriş səhifəsinə qayıt</Link>
-          </AlertDescription>
-        </Alert>
+        <VerifyEmail email={register.variables.email} password={register.variables.password} />
       ) : (
         <form
           className="space-y-4"

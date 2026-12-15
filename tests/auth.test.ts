@@ -1,7 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { client, db } from '../src/server/db/index.ts';
 import { code, login, makeClient, makeUser, PASSWORD, startServer } from './helpers.ts';
+
+const mail = vi.hoisted(() => ({ code: '' }));
+vi.mock('../src/server/mail.ts', () => ({ sendCode: async (_to: string, value: string) => { mail.code = value; } }));
 
 let server: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => { server = await startServer(); });
@@ -18,6 +21,7 @@ test('kayıt olan hesap admin onaylayana kadar giriş yapamaz', async () => {
   const { api, jar } = makeClient(server.base);
   const email = 'yeni.telebe@test.local';
   await api.auth.register.mutate({ name: 'Yeni Tələbə', email, password: PASSWORD });
+  await api.auth.verifyEmail.mutate({ email, password: PASSWORD, code: mail.code });
   expect(await code(api.auth.login.mutate({ email, password: PASSWORD }))).toBe('FORBIDDEN');
   expect(jar.cookie).toBe('');
 
@@ -137,6 +141,6 @@ test('public şemasındaki her tabloda RLS açık, anon ve authenticated yetkisi
     from pg_class c cross join (values ('anon'), ('authenticated')) r(role)
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
     group by 1, 2`);
-  expect(rows.length).toBe(7);
+  expect(rows.length).toBe(8);
   for (const row of rows) expect(row).toMatchObject({ rls: true, open: false });
 });

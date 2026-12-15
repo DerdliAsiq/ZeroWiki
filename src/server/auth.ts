@@ -14,7 +14,7 @@ export const hashPassword = (password: string) => bcrypt.hash(password, 12);
 const DUMMY_HASH = bcrypt.hashSync('dummy', 12);
 export const verifyPassword = (password: string, hash?: string) => bcrypt.compare(password, hash ?? DUMMY_HASH);
 
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const readToken = (req: Request) => /(?:^|;\s*)sid=([A-Za-z0-9_-]+)/.exec(req.headers.cookie ?? '')?.[1];
 
 export async function createSession(res: Response, userId: number) {

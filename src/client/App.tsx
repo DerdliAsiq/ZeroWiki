@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Menu, Moon, Search as SearchIcon, Sun, X } from 'lucide-react';
+import { Menu, Search as SearchIcon, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Route, Switch, useLocation } from 'wouter';
@@ -18,20 +18,6 @@ import { trpc, type User } from './trpc.ts';
 
 const NAV_LINK =
   'rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary';
-
-function ThemeToggle() {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
-  const toggle = () => {
-    document.documentElement.classList.toggle('dark', !dark);
-    localStorage.setItem('theme', dark ? 'light' : 'dark');
-    setDark(!dark);
-  };
-  return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? 'Açıq tema' : 'Qaranlıq tema'}>
-      {dark ? <Sun /> : <Moon />}
-    </Button>
-  );
-}
 
 function Layout({ user, onSearch, children }: { user: User; onSearch: () => void; children: ReactNode }) {
   const [path] = useLocation();
@@ -81,7 +67,6 @@ function Layout({ user, onSearch, children }: { user: User; onSearch: () => void
               <kbd className="hidden rounded border px-1 font-mono text-[11px] text-muted-foreground sm:inline">Ctrl K</kbd>
             </Button>
             <span className="hidden lg:block">{account}</span>
-            <ThemeToggle />
             <span className="hidden lg:block">{exit}</span>
             <Dialog.Root open={openAt === path} onOpenChange={(open) => setOpenAt(open ? path : null)}>
               <Dialog.Trigger asChild>

@@ -24,6 +24,15 @@ export const sessions = pgTable('sessions', {
   expiresAt: time('expires_at').notNull(),
 }, (t) => [index('sessions_user').on(t.userId)]);
 
+// Satır varsa e-posta henüz doğrulanmamıştır; kod doğrulanınca silinir. Eski hesaplarda satır yoktur.
+export const emailCodes = pgTable('email_codes', {
+  userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: time('expires_at').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  sentAt: time('sent_at').notNull().defaultNow(),
+});
+
 export const categories = pgTable('categories', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),

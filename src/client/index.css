@@ -3,39 +3,8 @@
 @import '@fontsource-variable/jetbrains-mono';
 @custom-variant dark (&:is(.dark *));
 
-/* Açık tema: aynı renklerin koyu tonları, ışık yok. */
+/* Tek tema, koyu: kırmızı, mavi, terminal yeşili. */
 :root {
-  color-scheme: light;
-  --radius: 1rem;
-  --background: #f6f7fc;
-  --foreground: #131729;
-  --card: #ffffff;
-  --card-foreground: #131729;
-  --popover: #ffffff;
-  --popover-foreground: #131729;
-  --primary: #0b7a45;
-  --primary-foreground: #ffffff;
-  --secondary: #e9ebf6;
-  --secondary-foreground: #131729;
-  --muted: #eef0f8;
-  --muted-foreground: #4b536f;
-  --accent: #e9ebf6;
-  --accent-foreground: #131729;
-  --destructive: #c01840;
-  --destructive-foreground: #ffffff;
-  --border: #d9dced;
-  --input: #bfc4df;
-  --ring: #1d4ed8;
-  --warning: #865700;
-  --success: #0b7a45;
-  --neon-red: #c01840;
-  --neon-blue: #1d4ed8;
-  --neon-green: #0b7a45;
-  --neon-violet: #6d28d9;
-}
-
-/* Koyu tema (varsayılan): kırmızı, mavi, terminal yeşili. */
-.dark {
   color-scheme: dark;
   --background: #05060c;
   --foreground: #eef2ff;
@@ -114,8 +83,7 @@
       radial-gradient(36% 32% at 50% 82%, color-mix(in srgb, var(--neon-green) calc(var(--aurora) * 0.6), transparent), transparent 70%);
     animation: drift 24s ease-in-out infinite alternate;
   }
-  :root { --aurora: 12%; }
-  .dark { --aurora: 34%; }
+  :root { --aurora: 34%; }
   h1 { @apply text-3xl font-bold tracking-tight text-balance break-words; }
   h2 { @apply text-xl font-semibold tracking-tight; }
   a { text-underline-offset: 3px; }

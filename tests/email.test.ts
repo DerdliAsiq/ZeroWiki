@@ -1,8 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { client, db } from '../src/server/db/index.ts';
 import { emailCodes, users } from '../src/server/db/schema.ts';
-import { code, login, makeClient, PASSWORD, startServer } from './helpers.ts';
+import { code, login, makeClient, makeUser, PASSWORD, startServer } from './helpers.ts';
 
 const sent = vi.hoisted(() => [] as { to: string; code: string }[]);
 vi.mock('../src/server/mail.ts', () => ({ sendCode: async (to: string, value: string) => { sent.push({ to, code: value }); } }));
@@ -24,7 +25,7 @@ const userOf = async (email: string) => (await db.select().from(users).where(eq(
 const patchCode = async (email: string, values: Partial<typeof emailCodes.$inferInsert>) =>
   db.update(emailCodes).set(values).where(eq(emailCodes.userId, (await userOf(email)).id));
 
-test('kod doğrulanmadan giriş ve admin onayı olmaz', async () => {
+test('kod doğrulanmadan giriş olmaz; doğrulayınca hesap onaysız açılır', async () => {
   const { api, email, password } = await register();
   expect(sent).toEqual([{ to: email, code: expect.stringMatching(/^\d{6}$/) }]);
   expect(await code(api.auth.login.mutate({ email, password }))).toBe('PRECONDITION_FAILED');
@@ -32,13 +33,20 @@ test('kod doğrulanmadan giriş ve admin onayı olmaz', async () => {
   const admin = await login(server.base, 'admin');
   const { id } = await userOf(email);
   expect((await admin.api.users.list.query()).map((u) => u.id)).not.toContain(id);
-  expect(await code(admin.api.users.approve.mutate({ id }))).toBe('NOT_FOUND');
 
   expect(await code(api.auth.verifyEmail.mutate({ email, password, code: wrong(lastCode()) }))).toBe('BAD_REQUEST');
+  expect((await userOf(email)).status).toBe('pending');
   await api.auth.verifyEmail.mutate({ email, password, code: lastCode() });
-  expect(await code(api.auth.login.mutate({ email, password }))).toBe('FORBIDDEN');
-  await admin.api.users.approve.mutate({ id });
-  await api.auth.login.mutate({ email, password });
+  expect((await userOf(email)).status).toBe('active');
+  expect((await api.auth.me.query())?.email).toBe(email);
+});
+
+test('geçiş yalnız doğrulanmış bekleyen hesapları açar', async () => {
+  const { email: unverified } = await register();
+  const waiting = await makeUser('student', 'pending');
+  await db.execute(sql.raw(readFileSync('drizzle/0003_acik_kayit.sql', 'utf8')));
+  expect((await userOf(waiting.email)).status).toBe('active');
+  expect((await userOf(unverified)).status).toBe('pending');
 });
 
 test('doğru kod yanlış şifreyle işe yaramaz', async () => {

@@ -10,9 +10,9 @@ Hesapsız ziyaretçi sayfaları, kategorileri, aramayı ve son değişiklikleri 
 |---|---|
 | Tələbə (student) | Okur; yeni sayfa ve değişiklik önerir; önerilerinin durumunu görür, bekleyeni geri çeker |
 | Mentor | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir |
-| Admin | Mentorun yaptıkları; üyeleri onaylar, rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
+| Admin | Mentorun yaptıkları; rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
 
-Kayıt herkese açıktır; kişi önce e-postasına gelen kodu girer, sonra hesap admin onaylayana kadar giriş yapamaz.
+Kayıt herkese açıktır: kişi e-postasına gelen kodu girince hesabı açılır. Admin onayı yoktur; admin hesabı kapatabilir.
 
 ## Gereksinimler
 
@@ -65,7 +65,7 @@ Aşağıdaki adımların 2. ve 3. maddeleri **canlı veritabanına yazar**.
 
 ### E-posta kodu (Gmail + Apps Script)
 
-Kayıt olana 6 haneli kod gider; kod girilmeden hesap admine görünmez. Gönderim, sizin Gmail hesabınızdaki küçük bir betik üzerinden yapılır (ücretsiz hesapta günde 100 alıcı).
+Kayıt olana 6 haneli kod gider; kod girilmeden hesap açılmaz. Gönderim, sizin Gmail hesabınızdaki küçük bir betik üzerinden yapılır (ücretsiz hesapta günde 100 alıcı).
 
 1. Tercihen kulüp için ayrı bir Gmail hesabıyla [script.google.com](https://script.google.com) adresinde yeni proje açın, [scripts/mail.gs](scripts/mail.gs) içeriğini yapıştırıp kaydedin.
 2. "Project Settings → Script properties": `SECRET` adıyla uzun, rastgele bir değer ekleyin (ör. `openssl rand -hex 32`).

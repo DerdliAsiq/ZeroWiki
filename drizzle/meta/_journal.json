@@ -22,6 +22,13 @@
       "when": 1797295466198,
       "tag": "0002_eposta_kodlari",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797298161874,
+      "tag": "0003_acik_kayit",
+      "breakpoints": true
     }
   ]
 }

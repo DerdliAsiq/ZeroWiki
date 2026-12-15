@@ -10,7 +10,7 @@ import { type Output, trpc, type User } from '../trpc.ts';
 import { formatDate } from './wiki.tsx';
 
 export const ROLE_NAMES = { admin: 'Admin', mentor: 'Mentor', student: 'Tələbə' };
-const STATUS_NAMES = { pending: 'Təsdiq gözləyir', active: 'Aktiv', disabled: 'Deaktiv' };
+const STATUS_NAMES = { pending: 'Təsdiqlənməyib', active: 'Aktiv', disabled: 'Deaktiv' };
 
 function Usage() {
   const usage = useQuery(trpc.admin.usage.queryOptions());
@@ -79,30 +79,14 @@ export function Audit() {
 
 export function Users({ me }: { me: User }) {
   const users = useQuery(trpc.users.list.queryOptions());
-  const approve = useMutation(trpc.users.approve.mutationOptions());
-  const reject = useMutation(trpc.users.reject.mutationOptions());
   const setRole = useMutation(trpc.users.setRole.mutationOptions());
   const setActive = useMutation(trpc.users.setActive.mutationOptions());
   const reset = useMutation(trpc.users.resetPassword.mutationOptions());
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
-  const error = users.error ?? approve.error ?? reject.error ?? setRole.error ?? setActive.error ?? reset.error;
+  const error = users.error ?? setRole.error ?? setActive.error ?? reset.error;
 
   const actions = (user: Output['users']['list'][number]) => {
     if (user.id === me.id) return <span className="text-sm text-muted-foreground">Sizin hesabınız</span>;
-    if (user.status === 'pending') {
-      return (
-        <>
-          <Button size="sm" onClick={() => approve.mutate({ id: user.id })}>Təsdiqlə</Button>
-          <Confirm
-            trigger={<Button size="sm" variant="outline">Rədd et</Button>}
-            title="Müraciət rədd edilsin?"
-            description={`${user.email} müraciəti silinəcək.`}
-            action="Rədd et"
-            onConfirm={() => reject.mutate({ id: user.id })}
-          />
-        </>
-      );
-    }
     return (
       <>
         {user.status === 'active' ? (
@@ -170,9 +154,7 @@ export function Users({ me }: { me: User }) {
                 </NativeSelect>
               </TableCell>
               <TableCell data-label="Vəziyyət">
-                <Badge variant="outline" className={user.status === 'pending' ? 'border-warning text-warning' : undefined}>
-                  {STATUS_NAMES[user.status]}
-                </Badge>
+                <Badge variant="outline">{STATUS_NAMES[user.status]}</Badge>
               </TableCell>
               <TableCell data-label="Əməliyyatlar">
                 <div className="flex flex-wrap justify-end gap-2 md:justify-start">{actions(user)}</div>

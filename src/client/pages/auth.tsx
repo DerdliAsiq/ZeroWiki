@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'wouter';
 import { ErrorText, Field, onSubmit } from '@/components/common';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { NetworkBackground } from '../components/NetworkBackground.tsx';
@@ -30,18 +29,9 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 
 /** E-postaya gelen 6 haneli kod. Şifre de istenir: kod tek başına bir kaydı doğrulamaz. */
 function VerifyEmail({ email, password }: { email: string; password: string }) {
-  const verify = useMutation(trpc.auth.verifyEmail.mutationOptions());
+  // Kod doğru olunca sunucu oturumu da açar.
+  const verify = useMutation(trpc.auth.verifyEmail.mutationOptions({ onSuccess: enter }));
   const resend = useMutation(trpc.auth.resendCode.mutationOptions());
-  if (verify.isSuccess) {
-    return (
-      <Alert>
-        <AlertDescription>
-          E-poçtunuz təsdiqləndi. Admin hesabınızı təsdiq etdikdən sonra daxil ola bilərsiniz.
-          <a href="/login" className="text-primary underline">Giriş səhifəsinə qayıt</a>
-        </AlertDescription>
-      </Alert>
-    );
-  }
   return (
     <form className="space-y-4" onSubmit={onSubmit((v) => verify.mutate({ email, password, code: v.code! }))}>
       <p className="text-sm">

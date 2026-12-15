@@ -17,25 +17,21 @@ test('oturumsuz istek korumalı uçlara erişemez', async () => {
   expect(await code(api.auth.changePassword.mutate({ current: 'x', next: PASSWORD }))).toBe('UNAUTHORIZED');
 });
 
-test('kayıt olan hesap admin onaylayana kadar giriş yapamaz', async () => {
+test('kayıt olan kişi kodu girince hesabı açılır ve oturum başlar', async () => {
   const { api, jar } = makeClient(server.base);
   const email = 'yeni.telebe@test.local';
   await api.auth.register.mutate({ name: 'Yeni Tələbə', email, password: PASSWORD });
-  await api.auth.verifyEmail.mutate({ email, password: PASSWORD, code: mail.code });
-  expect(await code(api.auth.login.mutate({ email, password: PASSWORD }))).toBe('FORBIDDEN');
   expect(jar.cookie).toBe('');
-
-  const admin = await login(server.base, 'admin');
-  const pending = (await admin.api.users.list.query()).find((u) => u.email === email)!;
-  expect(pending.status).toBe('pending');
-  expect(pending).not.toHaveProperty('passwordHash');
-  await admin.api.users.approve.mutate({ id: pending.id });
-
-  await api.auth.login.mutate({ email: 'YENI.TELEBE@test.local', password: PASSWORD });
+  await api.auth.verifyEmail.mutate({ email, password: PASSWORD, code: mail.code });
   expect((await api.auth.me.query())?.role).toBe('student');
   expect(jar.setCookie).toMatch(/HttpOnly/);
   expect(jar.setCookie).toMatch(/Secure/);
   expect(jar.setCookie).toMatch(/SameSite=Strict/);
+
+  const admin = await login(server.base, 'admin');
+  const user = (await admin.api.users.list.query()).find((u) => u.email === email)!;
+  expect(user.status).toBe('active');
+  expect(user).not.toHaveProperty('passwordHash');
 });
 
 test('aynı e-postayla ikinci kayıt mevcut hesabı değiştirmez', async () => {
@@ -55,11 +51,11 @@ test('zayıf şifre reddedilir', async () => {
 });
 
 test('mentor ve öğrenci kullanıcı yönetemez', async () => {
-  const target = await makeUser('student', 'pending');
+  const target = await makeUser('student');
   for (const role of ['mentor', 'student'] as const) {
     const { api } = await login(server.base, role);
     expect(await code(api.users.list.query())).toBe('FORBIDDEN');
-    expect(await code(api.users.approve.mutate({ id: target.id }))).toBe('FORBIDDEN');
+    expect(await code(api.users.setActive.mutate({ id: target.id, active: false }))).toBe('FORBIDDEN');
     expect(await code(api.users.setRole.mutate({ id: target.id, role: 'admin' }))).toBe('FORBIDDEN');
     expect(await code(api.users.resetPassword.mutate({ id: target.id }))).toBe('FORBIDDEN');
   }
@@ -99,13 +95,13 @@ test('geçici şifreyle giren kullanıcı şifresini değiştirmeden işlem yapa
   expect(await code(other.api.users.list.query())).toBe('OK');
 });
 
-test('rol değişikliği ve onay denetim kaydına yazılır', async () => {
+test('rol değişikliği ve hesap kapatma denetim kaydına yazılır', async () => {
   const admin = await login(server.base, 'admin');
-  const target = await makeUser('student', 'pending');
-  await admin.api.users.approve.mutate({ id: target.id });
+  const target = await makeUser('student');
   await admin.api.users.setRole.mutate({ id: target.id, role: 'mentor' });
+  await admin.api.users.setActive.mutate({ id: target.id, active: false });
   const rows = await db.execute(sql`select action from audit_log where actor_id = ${admin.user.id} order by id`);
-  expect(rows.map((r) => r.action)).toEqual(['approve_user', 'role_change']);
+  expect(rows.map((r) => r.action)).toEqual(['role_change', 'disable_user']);
 });
 
 test('beş hatalı girişten sonra doğru şifre de reddedilir', async () => {

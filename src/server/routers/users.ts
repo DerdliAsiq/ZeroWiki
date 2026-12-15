@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, eq, isNull, ne, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { hashPassword } from '../auth.ts';
@@ -16,35 +16,15 @@ function notSelf(id: number, adminId: number) {
 }
 
 export const usersRouter = router({
-  // E-postası doğrulanmamış başvurular admine gösterilmez ve onaylanamaz.
+  // E-postası doğrulanmamış kayıtlar admine gösterilmez.
   list: adminProcedure.query(() =>
     db
       .select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status, createdAt: users.createdAt })
       .from(users)
       .leftJoin(emailCodes, eq(emailCodes.userId, users.id))
       .where(isNull(emailCodes.userId))
-      .orderBy(sql`${users.status} <> 'pending'`, asc(users.name)),
+      .orderBy(asc(users.name)),
   ),
-
-  approve: adminProcedure.input(byId).mutation(async ({ ctx, input }) => {
-    const [user] = await db
-      .update(users)
-      .set({ status: 'active' })
-      .where(and(
-        eq(users.id, input.id),
-        eq(users.status, 'pending'),
-        notExists(db.select().from(emailCodes).where(eq(emailCodes.userId, users.id))),
-      ))
-      .returning();
-    if (!user) throw notFound();
-    await audit(db, ctx.user.id, 'approve_user', { userId: user.id, email: user.email });
-  }),
-
-  reject: adminProcedure.input(byId).mutation(async ({ ctx, input }) => {
-    const [user] = await db.delete(users).where(and(eq(users.id, input.id), eq(users.status, 'pending'))).returning();
-    if (!user) throw notFound();
-    await audit(db, ctx.user.id, 'reject_user', { email: user.email });
-  }),
 
   setRole: adminProcedure.input(byId.extend({ role: z.enum(role.enumValues) })).mutation(async ({ ctx, input }) => {
     notSelf(input.id, ctx.user.id);

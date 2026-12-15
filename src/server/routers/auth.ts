@@ -91,6 +91,9 @@ export const authRouter = router({
       if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Kodun vaxtı bitib və ya cəhdlər tükənib. Yeni kod istəyin.' });
       if (row.codeHash !== sha256(input.code)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Kod yanlışdır' });
       await db.delete(emailCodes).where(eq(emailCodes.userId, user.id));
+      // Açık platform: e-posta doğrulanınca hesap açılır, admin onayı yok.
+      await db.update(users).set({ status: 'active' }).where(and(eq(users.id, user.id), eq(users.status, 'pending')));
+      await createSession(ctx.res, user.id);
       return { ok: true };
     }),
 
@@ -119,10 +122,7 @@ export const authRouter = router({
       if (await unverified(user.id)) {
         throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'E-poçtunuz hələ təsdiqlənməyib' });
       }
-      if (user.status !== 'active') {
-        const message = user.status === 'pending' ? 'Hesabınız hələ admin tərəfindən təsdiqlənməyib' : 'Hesabınız deaktiv edilib';
-        throw new TRPCError({ code: 'FORBIDDEN', message });
-      }
+      if (user.status !== 'active') throw new TRPCError({ code: 'FORBIDDEN', message: 'Hesabınız deaktiv edilib' });
       await destroySession(ctx.req, ctx.res);
       await createSession(ctx.res, user.id);
       return { ok: true };

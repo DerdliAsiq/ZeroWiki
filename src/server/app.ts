@@ -2,6 +2,8 @@ import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { fileURLToPath } from 'node:url';
+import { sql } from 'drizzle-orm';
+import { db } from './db/index.ts';
 import { appRouter } from './router.ts';
 import { createContext } from './trpc.ts';
 
@@ -24,6 +26,17 @@ export function createApp() {
       },
     }));
   }
+
+  // Cron ve Render için: ucuz sorgu, hem sunucuyu uyanık hem Supabase'i etkin tutar. Gizli veri döndürmez.
+  app.get('/api/health', async (_req, res) => {
+    try {
+      await db.execute(sql`select 1`);
+      res.json({ status: 'ok' });
+    } catch (error) {
+      console.error(error);
+      res.status(503).json({ status: 'error' });
+    }
+  });
 
   // Toplu istek kapalı: deneme sınırları istek başına sayılır.
   app.use('/trpc', express.json({ limit: '256kb' }), createExpressMiddleware({ router: appRouter, createContext, allowBatching: false }));

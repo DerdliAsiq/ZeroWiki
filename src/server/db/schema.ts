@@ -1,7 +1,8 @@
-import { type AnyPgColumn, boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp, unique } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from 'drizzle-orm/pg-core';
 
 export const role = pgEnum('role', ['admin', 'mentor', 'student']);
 export const userStatus = pgEnum('user_status', ['pending', 'active', 'disabled']);
+export const feedbackKind = pgEnum('feedback_kind', ['useful', 'outdated']);
 export const proposalStatus = pgEnum('proposal_status', ['pending', 'approved', 'rejected', 'withdrawn']);
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
@@ -86,3 +87,11 @@ export const auditLog = pgTable('audit_log', {
   details: jsonb('details').$type<Record<string, string | number>>().notNull(),
   createdAt: createdAt(),
 });
+
+// Üye başına sayfa ve tür başına en çok bir oy. "outdated" oyları sayfa yeniden yazılınca silinir.
+export const pageFeedback = pgTable('page_feedback', {
+  pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: feedbackKind('kind').notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.pageId, t.userId, t.kind] })]);

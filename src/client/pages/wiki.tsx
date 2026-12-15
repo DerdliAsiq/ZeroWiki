@@ -24,11 +24,46 @@ export const formatDate = (value: string) => {
 export const categoryTree = (all: Category[]) =>
   all.filter((c) => c.parentId === null).map((top) => ({ ...top, children: all.filter((c) => c.parentId === top.id) }));
 
+/** Üst kategoriler ve altları, seçim listesi seçenekleri olarak. */
+export const CategoryOptions = ({ all }: { all: Category[] }) =>
+  categoryTree(all).flatMap((top) => [
+    <NativeSelectOption key={top.id} value={top.id}>{top.name}</NativeSelectOption>,
+    ...top.children.map((c) => <NativeSelectOption key={c.id} value={c.id}>{`— ${c.name}`}</NativeSelectOption>),
+  ]);
+
 export function categoryName(all: Category[], id: number | null): string {
   const category = all.find((c) => c.id === id);
   if (!category) return 'Kateqoriyasız';
   const parent = all.find((c) => c.id === category.parentId);
   return parent ? `${parent.name} / ${category.name}` : category.name;
+}
+
+const FEEDBACK = [['useful', 'Faydalı oldu'], ['outdated', 'Köhnəlib']] as const;
+
+/** Sayfa sonu oyları: sayılar herkese, düğmeler üyelere görünür. */
+function Feedback({ id, member }: { id: number; member: boolean }) {
+  const feedback = useQuery(trpc.pages.feedback.queryOptions({ id }));
+  const vote = useMutation(trpc.pages.vote.mutationOptions());
+  if (!feedback.data) return null;
+  return (
+    <section aria-label="Rəy" className="space-y-2 rounded-2xl border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {FEEDBACK.map(([kind, label]) => {
+          const on = feedback.data.mine.includes(kind);
+          return member
+            ? (
+              <Button key={kind} size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} disabled={vote.isPending}
+                onClick={() => vote.mutate({ id, kind, on: !on })}>
+                {label} ({feedback.data[kind]})
+              </Button>
+            )
+            : <span key={kind} className="text-sm text-muted-foreground">{label}: {feedback.data[kind]}</span>;
+        })}
+      </div>
+      {!member && <p className="text-sm text-muted-foreground">Rəy bildirmək üçün daxil olun.</p>}
+      <ErrorText error={vote.error} />
+    </section>
+  );
 }
 
 type Heading = { id: string; text: string; level: number };
@@ -97,6 +132,7 @@ export function PageView({ id, user }: { id: number; user: User | null }) {
         )}
         <div ref={body} className="min-w-0 flex-1 rounded-2xl border bg-card p-4 sm:p-8"><Markdown>{content}</Markdown></div>
       </div>
+      <Feedback id={id} member={!!user} />
     </article>
   );
 }
@@ -183,10 +219,7 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
             onChange={(e) => setDraft({ ...draft, categoryId: e.target.value ? Number(e.target.value) : null })}
           >
             <NativeSelectOption value="">Kateqoriyasız</NativeSelectOption>
-            {categoryTree(categories.data ?? []).flatMap((top) => [
-              <NativeSelectOption key={top.id} value={top.id}>{top.name}</NativeSelectOption>,
-              ...top.children.map((c) => <NativeSelectOption key={c.id} value={c.id}>{`— ${c.name}`}</NativeSelectOption>),
-            ])}
+            <CategoryOptions all={categories.data ?? []} />
           </NativeSelect>
         </div>
       </div>

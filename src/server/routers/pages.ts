@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
 import { hit } from '../auth.ts';
 import { audit, db, type Tx } from '../db/index.ts';
-import { categories, pages, proposals, revisions, users } from '../db/schema.ts';
+import { categories, feedbackKind, pageFeedback, pages, proposals, revisions, users } from '../db/schema.ts';
 import { adminProcedure, mentorProcedure, protectedProcedure, publicProcedure, router } from '../trpc.ts';
 
 // Postgres metinde NUL karakteri kabul etmez.
@@ -61,6 +61,8 @@ export async function updatePage(tx: Tx, id: number, baseVersion: number, fields
     const [exists] = await tx.select({ id: pages.id }).from(pages).where(eq(pages.id, id));
     throw exists ? conflict() : notFound();
   }
+  // Sayfa yeniden yazıldı: eski "köhnəlib" şikâyetleri karşılandı sayılır.
+  await tx.delete(pageFeedback).where(and(eq(pageFeedback.pageId, id), eq(pageFeedback.kind, 'outdated')));
   await saveRevision(tx, page, authorId, approvedById);
   return page;
 }
@@ -87,20 +89,66 @@ export const pagesRouter = router({
   }),
 
   // Alt metin eşleşmesi; pg_trgm indeksi LIKE sorgusunu hızlandırır. Her kelime geçmeli.
-  search: publicProcedure.input(z.object({ q: z.string().max(100).refine(noNul) })).query(({ ctx, input }) => {
-    // Hesapsız istekler sunucuyu yormasın.
-    if (!ctx.user) hit(`search:${ctx.req.ip}`, 120, 60_000);
-    const words = fold(input.q).split(/\s+/).filter(Boolean).slice(0, 8);
-    if (words.length === 0) return [];
-    const has = (column: SQL, word: string) => sql`${column} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`}`;
-    const titleOnly = sql`split_part(${pages.searchText}, E'\n', 1)`;
-    return db
-      .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId })
-      .from(pages)
-      .where(and(...words.map((w) => has(sql`${pages.searchText}`, w))))
-      .orderBy(desc(and(...words.map((w) => has(titleOnly, w)))!), desc(pages.updatedAt))
-      .limit(50);
+  search: publicProcedure
+    .input(z.object({ q: z.string().max(100).refine(noNul), categoryId: z.int().positive().optional() }))
+    .query(({ ctx, input }) => {
+      // Hesapsız istekler sunucuyu yormasın.
+      if (!ctx.user) hit(`search:${ctx.req.ip}`, 120, 60_000);
+      const words = fold(input.q).split(/\s+/).filter(Boolean).slice(0, 8);
+      if (words.length === 0) return [];
+      const has = (column: SQL, word: string) => sql`${column} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`}`;
+      const titleOnly = sql`split_part(${pages.searchText}, E'\n', 1)`;
+      // Üst kategori seçilirse altındakiler de dahildir.
+      const inCategory = input.categoryId
+        ? sql`${pages.categoryId} in (select id from categories where id = ${input.categoryId} or parent_id = ${input.categoryId})`
+        : undefined;
+      return db
+        .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId })
+        .from(pages)
+        .where(and(...words.map((w) => has(sql`${pages.searchText}`, w)), inCategory))
+        .orderBy(desc(and(...words.map((w) => has(titleOnly, w)))!), desc(pages.updatedAt))
+        .limit(50);
+    }),
+
+  // Sayılar herkese açık; "mine" yalnız girişli kullanıcının oylarıdır.
+  feedback: publicProcedure.input(byId).query(async ({ ctx, input }) => {
+    const rows = await db
+      .select({ kind: pageFeedback.kind, n: count() })
+      .from(pageFeedback)
+      .where(eq(pageFeedback.pageId, input.id))
+      .groupBy(pageFeedback.kind);
+    const mine = ctx.user
+      ? await db.select({ kind: pageFeedback.kind }).from(pageFeedback).where(and(eq(pageFeedback.pageId, input.id), eq(pageFeedback.userId, ctx.user.id)))
+      : [];
+    return {
+      useful: rows.find((r) => r.kind === 'useful')?.n ?? 0,
+      outdated: rows.find((r) => r.kind === 'outdated')?.n ?? 0,
+      mine: mine.map((m) => m.kind),
+    };
   }),
+
+  // Oy verir (on) ya da geri alır. Her üye sayfa ve tür başına bir oy.
+  vote: protectedProcedure
+    .input(byId.extend({ kind: z.enum(feedbackKind.enumValues), on: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const where = and(eq(pageFeedback.pageId, input.id), eq(pageFeedback.userId, ctx.user.id), eq(pageFeedback.kind, input.kind));
+      if (!input.on) return void (await db.delete(pageFeedback).where(where));
+      const [page] = await db.select({ id: pages.id }).from(pages).where(eq(pages.id, input.id));
+      if (!page) throw notFound();
+      await db.insert(pageFeedback).values({ pageId: input.id, userId: ctx.user.id, kind: input.kind }).onConflictDoNothing();
+    }),
+
+  // Mentor ve admin için: en çok "köhnəlib" alan sayfalar.
+  outdated: mentorProcedure.query(() =>
+    db
+      .select({ id: pages.id, title: pages.title, categoryId: pages.categoryId, votes: count() })
+      .from(pageFeedback)
+      .innerJoin(pages, eq(pages.id, pageFeedback.pageId))
+      .where(eq(pageFeedback.kind, 'outdated'))
+      .groupBy(pages.id)
+      .orderBy(desc(count()), asc(pages.title))
+      .limit(100),
+  ),
 
   recent: publicProcedure.query(() => {
     const approver = alias(users, 'approver');

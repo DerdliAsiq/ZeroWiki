@@ -63,6 +63,10 @@ Aşağıdaki adımların 2. ve 3. maddeleri **canlı veritabanına yazar**.
    - `pnpm` bulunamazsa build komutunun başına `npm install -g pnpm@12 &&` ekleyin.
 3. **İlk admin:** kendi bilgisayarınızda `.env` içindeki `DATABASE_URL` değerini geçici olarak canlı adresle değiştirip `pnpm admin:create` çalıştırın, sonra `.env` dosyasını eski hâline getirin.
 
+### Sağlık ucu ve cron
+
+`GET /api/health` veritabanına `select 1` atar; sağlamsa `200 {"status":"ok"}`, değilse `503` döner. Render ücretsiz planda boşta uyuduğu için bir cron servisinden (ör. cron-job.org) bu adrese 10 dakikada bir GET atın; aynı istek Supabase'in projeyi duraklatmasını da geciktirir. Render'da "Health Check Path" olarak da bu adresi verebilirsiniz.
+
 ### E-posta kodu (Gmail + Apps Script)
 
 Kayıt olana 6 haneli kod gider; kod girilmeden hesap açılmaz. Gönderim, sizin Gmail hesabınızdaki küçük bir betik üzerinden yapılır (ücretsiz hesapta günde 100 alıcı).

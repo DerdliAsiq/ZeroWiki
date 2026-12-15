@@ -8,7 +8,7 @@ import { CommandPalette } from './components/CommandPalette.tsx';
 import { CategoryNav } from './components/Sidebar.tsx';
 import { Audit, ROLE_NAMES, Users } from './pages/admin.tsx';
 import { ChangePassword, Login, Register } from './pages/auth.tsx';
-import { Recent, Search } from './pages/browse.tsx';
+import { Outdated, Recent, Search } from './pages/browse.tsx';
 import { Categories } from './pages/categories.tsx';
 import { History, Revision } from './pages/history.tsx';
 import { Home } from './pages/home.tsx';
@@ -39,7 +39,7 @@ function Layout({ user, onSearch, children }: { user: User | null; onSearch: () 
     ['/recent', 'Son dəyişikliklər'],
   ];
   if (user) links.push(['/proposals', canEdit(user) ? 'Təkliflər' : 'Təkliflərim']);
-  if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar']);
+  if (canEdit(user)) links.push(['/categories', 'Kateqoriyalar'], ['/outdated', 'Köhnə səhifələr']);
   if (user?.role === 'admin') links.push(['/admin', 'İstifadəçilər'], ['/admin/audit', 'Audit']);
   const nav = links.map(([href, label]) => (
     <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} className={NAV_LINK}>{label}</Link>
@@ -148,6 +148,7 @@ export function App() {
         {user && <Route path="/proposals"><ProposalList user={user} /></Route>}
         {user && <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>}
         {canEdit(user) && <Route path="/categories" component={Categories} />}
+        {canEdit(user) && <Route path="/outdated" component={Outdated} />}
         {user && <Route path="/account"><ChangePassword /></Route>}
         {user?.role === 'admin' && <Route path="/admin"><Users me={user} /></Route>}
         {user?.role === 'admin' && <Route path="/admin/audit" component={Audit} />}

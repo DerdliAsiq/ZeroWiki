@@ -31,53 +31,6 @@ export function categoryName(all: Category[], id: number | null): string {
   return parent ? `${parent.name} / ${category.name}` : category.name;
 }
 
-export function PageList({ user }: { user: User }) {
-  const pages = useQuery(trpc.pages.list.queryOptions());
-  const categories = useQuery(trpc.categories.list.queryOptions());
-  if (!pages.data || !categories.data) return <ErrorText error={pages.error ?? categories.error} />;
-
-  const list = (categoryId: number | null) => {
-    const items = pages.data.filter((p) => p.categoryId === categoryId);
-    return items.length > 0 && (
-      <ul className="space-y-1">
-        {items.map((p) => (
-          <li key={p.id}><Link href={`/p/${p.id}`} className="text-primary hover:underline">{p.title}</Link></li>
-        ))}
-      </ul>
-    );
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>Səhifələr</h1>
-        <Button asChild><Link href="/new">{canEdit(user) ? 'Yeni səhifə' : 'Yeni səhifə təklif et'}</Link></Button>
-      </div>
-      {pages.data.length === 0 && <p className="text-muted-foreground">Hələ səhifə yoxdur.</p>}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {categoryTree(categories.data).map((top) => (
-          <section key={top.id} className="space-y-2 border-t-2 border-primary pt-2">
-            <h2>{top.name}</h2>
-            {list(top.id)}
-            {top.children.map((child) => (
-              <div key={child.id} className="space-y-1 pl-3">
-                <h3 className="font-semibold">{child.name}</h3>
-                {list(child.id)}
-              </div>
-            ))}
-          </section>
-        ))}
-        {pages.data.some((p) => p.categoryId === null) && (
-          <section className="space-y-2 border-t-2 pt-2">
-            <h2>Kateqoriyasız</h2>
-            {list(null)}
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function PageView({ id, user }: { id: number; user: User }) {
   const page = useQuery(trpc.pages.get.queryOptions({ id }));
   const categories = useQuery(trpc.categories.list.queryOptions());
@@ -95,10 +48,10 @@ export function PageView({ id, user }: { id: number; user: User }) {
   const { title, content, version, updatedAt, updatedByName, categoryId } = page.data;
 
   return (
-    <article className="space-y-4">
-      <header className="space-y-2 border-b pb-3">
-        <p className="text-sm text-muted-foreground">{categoryName(categories.data ?? [], categoryId)}</p>
-        <h1>{title}</h1>
+    <article className="space-y-6">
+      <header className="grid-lines space-y-2 rounded-2xl border p-4 sm:p-6">
+        <p className="font-mono text-sm text-neon-cyan">{categoryName(categories.data ?? [], categoryId)}</p>
+        <h1 className="neon-title">{title}</h1>
         <p className="text-sm text-muted-foreground">
           Versiya {version}, {updatedByName}, {formatDate(updatedAt)}
         </p>
@@ -117,20 +70,20 @@ export function PageView({ id, user }: { id: number; user: User }) {
         </div>
       </header>
       <ErrorText error={remove.error} />
-      <div className="flex flex-col gap-6 lg:flex-row-reverse lg:justify-between">
+      <div className="flex flex-col gap-6 xl:flex-row-reverse xl:justify-between">
         {toc.length > 1 && (
-          <nav aria-label="Mündəricat" className="shrink-0 self-start text-sm lg:sticky lg:top-4 lg:w-64 lg:border-l lg:pl-4">
+          <nav aria-label="Mündəricat" className="shrink-0 self-start text-sm xl:sticky xl:top-20 xl:w-56 xl:border-l xl:pl-4">
             <p className="mb-2 font-semibold">Mündəricat</p>
             <ul className="space-y-1">
               {toc.map((h) => (
                 <li key={h.id} style={{ paddingLeft: `${(h.level - 1) * 0.75}rem` }}>
-                  <a href={`#${h.id}`} className="hover:underline">{h.text}</a>
+                  <a href={`#${h.id}`} className="text-muted-foreground transition-colors hover:text-primary hover:underline">{h.text}</a>
                 </li>
               ))}
             </ul>
           </nav>
         )}
-        <div ref={body} className="min-w-0 flex-1"><Markdown>{content}</Markdown></div>
+        <div ref={body} className="panel min-w-0 flex-1"><Markdown>{content}</Markdown></div>
       </div>
     </article>
   );
@@ -182,10 +135,16 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
         e.stopPropagation();
       }
     };
+    // Arama penceresinden sayfa değiştirme.
+    const jump = (e: Event) => {
+      if (!confirm('Saxlanmamış dəyişikliklər itəcək. Səhifədən çıxılsın?')) e.preventDefault();
+    };
     addEventListener('beforeunload', warn);
+    addEventListener('wiki:leave', jump);
     document.addEventListener('click', leave, true);
     return () => {
       removeEventListener('beforeunload', warn);
+      removeEventListener('wiki:leave', jump);
       document.removeEventListener('click', leave, true);
     };
   }, [dirty]);
@@ -200,7 +159,7 @@ function PageForm({ initial, pageId, initialVersion, propose }: { initial: Draft
         else create.mutate(draft);
       }}
     >
-      <h1>{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
+      <h1 className="neon-title">{propose ? (pageId ? 'Dəyişiklik təklif et' : 'Yeni səhifə təklif et') : pageId ? 'Səhifəni redaktə et' : 'Yeni səhifə'}</h1>
       {propose && <p className="text-sm text-muted-foreground">Təklif mentor təsdiq etdikdən sonra dərc olunacaq.</p>}
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label="Başlıq" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required minLength={2} maxLength={150} />

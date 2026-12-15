@@ -1,58 +1,72 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 @custom-variant dark (&:is(.dark *));
 
+/* Açık tema: sade, neonsuz. */
 :root {
   color-scheme: light;
-  --radius: 0.375rem;
-  --background: #f6f8fa;
-  --foreground: #14213d;
+  --radius: 0.625rem;
+  --background: #f5f6fc;
+  --foreground: #151a33;
   --card: #ffffff;
-  --card-foreground: #14213d;
+  --card-foreground: #151a33;
   --popover: #ffffff;
-  --popover-foreground: #14213d;
-  --primary: #2444b8;
+  --popover-foreground: #151a33;
+  --primary: #4338ca;
   --primary-foreground: #ffffff;
-  --secondary: #e8edf5;
-  --secondary-foreground: #14213d;
-  --muted: #edf1f7;
-  --muted-foreground: #4f5b73;
-  --accent: #e8edf5;
-  --accent-foreground: #14213d;
-  --destructive: #b42318;
+  --secondary: #e9ebf7;
+  --secondary-foreground: #151a33;
+  --muted: #eef0f9;
+  --muted-foreground: #4d5578;
+  --accent: #e9ebf7;
+  --accent-foreground: #151a33;
+  --destructive: #b4233c;
   --destructive-foreground: #ffffff;
-  --border: #d3dbe7;
-  --input: #b9c4d6;
-  --ring: #2444b8;
-  --warning: #8a5a00;
-  --success: #1c6b45;
+  --border: #d9dcef;
+  --input: #bfc4e0;
+  --ring: #4338ca;
+  --warning: #865700;
+  --success: #0f7048;
+  --neon-cyan: #066f8f;
+  --neon-pink: #b81a6b;
+  --neon-violet: #6236d6;
+  --neon-green: #0f7048;
 }
 
+/* Koyu tema (varsayılan): neon. */
 .dark {
   color-scheme: dark;
-  --background: #121926;
-  --foreground: #e6eaf2;
-  --card: #1a2333;
-  --card-foreground: #e6eaf2;
-  --popover: #1a2333;
-  --popover-foreground: #e6eaf2;
-  --primary: #9db2ff;
-  --primary-foreground: #0e1630;
-  --secondary: #263147;
-  --secondary-foreground: #e6eaf2;
-  --muted: #222c40;
-  --muted-foreground: #a8b3c9;
-  --accent: #263147;
-  --accent-foreground: #e6eaf2;
-  --destructive: #ff8a80;
-  --destructive-foreground: #2b0a07;
-  --border: #303c55;
-  --input: #43516f;
-  --ring: #9db2ff;
-  --warning: #f0b95a;
-  --success: #6fd3a1;
+  --background: #070a14;
+  --foreground: #e6ecff;
+  --card: #0d1224;
+  --card-foreground: #e6ecff;
+  --popover: #0d1224;
+  --popover-foreground: #e6ecff;
+  --primary: #22e4ff;
+  --primary-foreground: #04121a;
+  --secondary: #151d38;
+  --secondary-foreground: #e6ecff;
+  --muted: #121931;
+  --muted-foreground: #96a2c9;
+  --accent: #151d38;
+  --accent-foreground: #e6ecff;
+  --destructive: #ff6b81;
+  --destructive-foreground: #25050b;
+  --border: #1f2a4d;
+  --input: #2d3a68;
+  --ring: #22e4ff;
+  --warning: #ffc857;
+  --success: #35f0a0;
+  --neon-cyan: #22e4ff;
+  --neon-pink: #ff3ea5;
+  --neon-violet: #8b5cff;
+  --neon-green: #35f0a0;
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -74,34 +88,79 @@
   --color-ring: var(--ring);
   --color-warning: var(--warning);
   --color-success: var(--success);
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --radius-xl: calc(var(--radius) + 6px);
+  --color-neon-cyan: var(--neon-cyan);
+  --color-neon-pink: var(--neon-pink);
+  --color-neon-violet: var(--neon-violet);
+  --color-neon-green: var(--neon-green);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 @layer base {
   * { @apply border-border outline-ring/60; }
   body { @apply bg-background text-foreground antialiased; }
-  h1 { @apply text-2xl font-bold tracking-tight text-balance; }
+  h1 { @apply text-3xl font-bold tracking-tight text-balance break-words; }
   h2 { @apply text-xl font-semibold tracking-tight; }
   a { text-underline-offset: 3px; }
+  ::selection { background: color-mix(in srgb, var(--neon-violet) 40%, transparent); }
 }
 
-/* Markdown çıktısı (.doc) */
+@layer components {
+  /* İçerik kutusu */
+  .panel { @apply rounded-xl border bg-card p-4 sm:p-6; }
+
+  /* Neon çerçeveli kart; renk --neon ile seçilir. */
+  .neon-card {
+    @apply relative rounded-xl border bg-card p-4;
+    border-color: color-mix(in srgb, var(--neon, var(--neon-cyan)) 45%, var(--border));
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  }
+  .neon-card:hover, .neon-card:focus-within { border-color: var(--neon, var(--neon-cyan)); }
+  .dark .neon-card:hover, .dark .neon-card:focus-within {
+    box-shadow: 0 0 28px -6px var(--neon, var(--neon-cyan)), inset 0 0 18px -14px var(--neon, var(--neon-cyan));
+    transform: translateY(-3px);
+  }
+
+  /* Liste satırı: üzerine gelince kenarında ışık çizgisi. */
+  .glow-row { @apply border-l-2 border-transparent px-3 transition-colors hover:border-neon-pink hover:bg-muted; }
+
+  .dark .neon-title { text-shadow: 0 0 24px color-mix(in srgb, var(--neon-violet) 75%, transparent); }
+  .dark .neon-logo { text-shadow: 0 0 6px var(--neon-cyan), 0 0 18px color-mix(in srgb, var(--neon-cyan) 60%, transparent); }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--neon-violet) 14%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--neon-violet) 14%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .dark [data-slot='input']:focus-visible, .dark [data-slot='textarea']:focus-visible {
+    box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 18px -4px var(--neon-cyan);
+  }
+  .dark button.bg-primary:hover, .dark a.bg-primary:hover { box-shadow: 0 0 20px -2px var(--neon-cyan); }
+  .dark [data-slot='alert-dialog-content'] { border-color: var(--neon-violet); box-shadow: 0 0 40px -12px var(--neon-violet); }
+}
+
+/* Markdown çıktısı (.doc): uzun metin parlamaz. */
 @layer components {
   .doc { @apply max-w-[72ch] leading-7 break-words; }
+  .doc > :first-child > :first-child, .doc > :first-child { margin-top: 0; }
   .doc > * + * { @apply mt-4; }
   .doc h1 { @apply mt-8 text-2xl font-bold; }
-  .doc h2 { @apply mt-8 border-b pb-1 text-xl font-semibold; }
-  .doc h3 { @apply mt-6 text-lg font-semibold; }
+  .doc h2 { @apply mt-10 border-b pb-2 text-xl font-semibold; scroll-margin-top: 5rem; }
+  .doc h3 { @apply mt-6 text-lg font-semibold; scroll-margin-top: 5rem; }
+  .doc h1 { scroll-margin-top: 5rem; }
   .doc h4, .doc h5, .doc h6 { @apply mt-4 font-semibold; }
   .doc a { @apply text-primary underline; }
   .doc ul { @apply list-disc pl-6; }
   .doc ol { @apply list-decimal pl-6; }
-  .doc blockquote { @apply border-l-4 pl-4 text-muted-foreground; }
+  .doc li::marker { color: var(--neon-cyan); }
+  .doc blockquote { @apply border-l-4 border-neon-pink pl-4 text-muted-foreground; }
   .doc code { @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]; }
-  .doc pre { @apply overflow-x-auto rounded-md border bg-muted p-3; }
+  .doc pre { @apply overflow-x-auto rounded-lg border bg-muted p-4; border-color: color-mix(in srgb, var(--neon-violet) 55%, var(--border)); }
+  .dark .doc pre { box-shadow: 0 0 22px -10px var(--neon-violet); color: var(--neon-green); }
   .doc pre code { @apply bg-transparent p-0; }
   .doc table { @apply block overflow-x-auto border-collapse; }
   .doc th, .doc td { @apply border px-3 py-1.5 text-left; }
@@ -110,4 +169,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .neon-card:hover, .neon-card:focus-within { transform: none !important; }
 }

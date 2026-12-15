@@ -6,5 +6,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src/client', import.meta.url)) } },
-  build: { outDir: 'dist/client' },
+  // Küçük yazı tipleri "data:" olarak gömülmesin: CSP yalnız kendi kaynağımıza izin verir.
+  build: { outDir: 'dist/client', assetsInlineLimit: 0 },
 });

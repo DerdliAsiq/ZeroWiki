@@ -80,7 +80,7 @@ Hepsi sunucuda zorlanır: sayfa 50 KB, sayfa başına son 20 sürüm, öğrenci 
 ## Bilinen sınırlar
 
 - Deneme sayaçları bellektedir: sunucu yeniden başlayınca sıfırlanır; birden fazla sunucu örneğinde paylaşılmaz.
-- Kaydedilmemiş yazı varken bağlantıya tıklama ve sekme kapatma sorulur; tarayıcının **geri** düğmesi ve üstteki arama kutusu sorulmaz.
+- Kaydedilmemiş yazı varken bağlantıya tıklama, arama penceresi ve sekme kapatma sorulur; tarayıcının **geri** düğmesi sorulmaz.
 - Arama kelime parçası eşleştirir; yazım hatasını tolere etmez.
 - En kötü durumda (500 sayfa × 20 sürüm × 50 KB) 500 MB sınırına ulaşılır; admin panelindeki göstergeyi izleyin.
 - Ücretsiz planlarda Render boşta uyur, Supabase uzun süre kullanılmayan projeyi duraklatır.

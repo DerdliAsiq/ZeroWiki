@@ -1,6 +1,7 @@
 try {
   const saved = localStorage.getItem('theme');
-  document.documentElement.classList.toggle('dark', saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  // Varsayılan koyu (neon); açık tema düğmeyle seçilir.
+  document.documentElement.classList.toggle('dark', saved !== 'light');
 } catch {
-  // Depolama kapalıysa açık tema kalır.
+  document.documentElement.classList.add('dark');
 }

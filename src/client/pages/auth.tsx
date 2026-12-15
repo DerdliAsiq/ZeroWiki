@@ -5,6 +5,7 @@ import { ErrorText, Field, onSubmit } from '@/components/common';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { NetworkBackground } from '../components/NetworkBackground.tsx';
 import { trpc } from '../trpc.ts';
 
 const PASSWORD_HINT = 'Ən azı 12 simvol, hərf və rəqəm';
@@ -14,9 +15,10 @@ const enter = () => location.assign(['/login', '/register'].includes(location.pa
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-4">
-      <p className="font-mono text-sm text-muted-foreground">ZeroWiki</p>
-      <h1>{title}</h1>
-      <Card>
+      <NetworkBackground />
+      <p className="neon-logo text-center font-mono text-3xl font-bold text-primary">ZeroWiki</p>
+      <h1 className="neon-title text-center text-2xl">{title}</h1>
+      <Card className="bg-card/90 backdrop-blur dark:border-neon-violet/60 dark:shadow-[0_0_44px_-14px_var(--neon-violet)]">
         <CardContent>{children}</CardContent>
       </Card>
     </main>

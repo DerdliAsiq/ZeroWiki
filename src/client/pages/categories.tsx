@@ -32,7 +32,7 @@ export function Categories() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1>Kateqoriyalar</h1>
+      <h1 className="neon-title">Kateqoriyalar</h1>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -53,7 +53,7 @@ export function Categories() {
         <Button type="submit" disabled={create.isPending}>Əlavə et</Button>
       </form>
       <ErrorText error={create.error ?? rename.error ?? remove.error} />
-      <ul className="space-y-3">
+      <ul className="panel space-y-3 empty:hidden">
         {tree.map((top) => (
           <li key={top.id} className="space-y-2">
             {row(top)}

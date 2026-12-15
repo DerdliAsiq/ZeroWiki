@@ -18,9 +18,9 @@ function Usage() {
   const { bytes, maxBytes, pages, maxPages } = usage.data;
   const mb = (n: number) => (n / 1024 / 1024).toFixed(1);
   return (
-    <div className="max-w-md space-y-1 rounded-md border bg-card p-4">
+    <div className="neon-card max-w-md space-y-2">
       <label htmlFor="db-usage" className="font-medium">Verilənlər bazasının istifadəsi</label>
-      <progress id="db-usage" className="block h-2 w-full accent-primary" value={bytes} max={maxBytes} />
+      <progress id="db-usage" className="block h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" value={bytes} max={maxBytes} />
       <p className="text-sm text-muted-foreground">{mb(bytes)} MB / {maxBytes / 1024 / 1024} MB, {pages} / {maxPages} səhifə</p>
     </div>
   );
@@ -48,9 +48,10 @@ export function Audit() {
   };
   return (
     <section className="space-y-4">
-      <h1>Audit jurnalı</h1>
+      <h1 className="neon-title">Audit jurnalı</h1>
       <p className="text-sm text-muted-foreground">Son 200 qeyd.</p>
       <ErrorText error={audit.error} />
+      <div className="panel">
       <Table>
         <TableHeader>
           <TableRow>
@@ -71,6 +72,7 @@ export function Audit() {
           ))}
         </TableBody>
       </Table>
+      </div>
     </section>
   );
 }
@@ -128,7 +130,7 @@ export function Users({ me }: { me: User }) {
   return (
     <section className="space-y-4">
       <Usage />
-      <h1>İstifadəçilər</h1>
+      <h1 className="neon-title">İstifadəçilər</h1>
       <ErrorText error={error} />
       {temp && (
         <Alert role="status">
@@ -139,6 +141,7 @@ export function Users({ me }: { me: User }) {
           </AlertDescription>
         </Alert>
       )}
+      <div className="panel">
       <Table>
         <TableHeader>
           <TableRow>
@@ -178,6 +181,7 @@ export function Users({ me }: { me: User }) {
           ))}
         </TableBody>
       </Table>
+      </div>
     </section>
   );
 }

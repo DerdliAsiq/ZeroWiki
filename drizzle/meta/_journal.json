@@ -50,6 +50,13 @@
       "when": 1797351790719,
       "tag": "0006_mentor_kaldir",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797390322908,
+      "tag": "0007_gecmisi_kaldir",
+      "breakpoints": true
     }
   ]
 }

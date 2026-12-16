@@ -41,7 +41,7 @@ export function Search() {
   );
 }
 
-export function Recent({ member }: { member: boolean }) {
+export function Recent() {
   const changes = useQuery(trpc.pages.recent.queryOptions());
   return (
     <div className="space-y-4">
@@ -50,14 +50,10 @@ export function Recent({ member }: { member: boolean }) {
       {changes.data?.length === 0 && <p className="text-muted-foreground">Hələ dəyişiklik yoxdur.</p>}
       <ul className="panel space-y-1 empty:hidden">
         {changes.data?.map((c) => (
-          <li key={`${c.pageId}-${c.version}`} className="glow-row flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
+          <li key={c.pageId} className="glow-row flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
             <Link href={`/p/${c.pageId}`} className="font-medium text-primary underline">{c.title}</Link>
-            {member
-              ? <Link href={`/p/${c.pageId}/history/${c.version}`} className="text-sm underline">Versiya {c.version}</Link>
-              : <span className="text-sm">Versiya {c.version}</span>}
             <span className="text-sm">{c.authorName}</span>
-            <span className="text-sm text-muted-foreground">{formatDate(c.createdAt)}</span>
-            {c.approvedByName && <span className="text-sm text-muted-foreground">təsdiq edən: {c.approvedByName}</span>}
+            <span className="text-sm text-muted-foreground">{formatDate(c.updatedAt)}</span>
           </li>
         ))}
       </ul>

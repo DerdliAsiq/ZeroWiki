@@ -15,13 +15,13 @@ const STATUS_NAMES = { pending: 'Təsdiqlənməyib', active: 'Aktiv', disabled: 
 function Usage() {
   const usage = useQuery(trpc.admin.usage.queryOptions());
   if (!usage.data) return <ErrorText error={usage.error} />;
-  const { bytes, maxBytes, pages, maxPages } = usage.data;
+  const { bytes, maxBytes, pages } = usage.data;
   const mb = (n: number) => (n / 1024 / 1024).toFixed(1);
   return (
     <div className="neon-card max-w-md space-y-2">
       <label htmlFor="db-usage" className="font-medium">Verilənlər bazasının istifadəsi</label>
       <progress id="db-usage" className="block h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" value={bytes} max={maxBytes} />
-      <p className="text-sm text-muted-foreground">{mb(bytes)} MB / {maxBytes / 1024 / 1024} MB, {pages} / {maxPages} səhifə</p>
+      <p className="text-sm text-muted-foreground">{mb(bytes)} MB / {maxBytes / 1024 / 1024} MB, {pages} səhifə</p>
     </div>
   );
 }

@@ -2,14 +2,14 @@
 
 Siber güvenlik öğrenci kulübü wiki'si. Okumak herkese açık, yazmak üyelere. Site metinleri Azerbaycanca.
 
-Hesapsız ziyaretçi sayfaları, kategorileri, aramayı ve son değişiklikleri (yazar adlarıyla) görür. Sürüm geçmişi, öneriler ve yönetim yalnız üyelere açıktır.
+Hesapsız ziyaretçi sayfaları, kategorileri, aramayı ve son değişiklikleri (yazar adlarıyla) görür. Öneriler ve yönetim yalnız üyelere açıktır. Sayfa geçmişi saklanmaz: her kayıt öncekinin üstüne yazar. Açılan sayfa `.md`, `.pdf`, `.html`, `.txt`, `.docx` olarak indirilebilir.
 
 ## Roller
 
 | Rol | Yapabildikleri |
 |---|---|
 | Tələbə (student) | Okur; yeni sayfa ve değişiklik önerir; önerilerinin durumunu görür, bekleyeni geri çeker |
-| Admin | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, eski sürüme döner, kategorileri yönetir; rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
+| Admin | Yazar, düzenler (doğrudan yayımlanır), önerileri onaylar veya gerekçeyle reddeder, kategorileri yönetir; rol verir, hesap kapatır, geçici şifre verir, sayfa siler, denetim kaydını görür |
 
 Kayıt herkese açıktır: kişi e-postasına gelen kodu girince hesabı açılır. Admin onayı yoktur; admin hesabı kapatabilir.
 
@@ -86,7 +86,7 @@ Kayıt olana 6 haneli kod gider; kod girilmeden hesap açılmaz. Gönderim, sizi
 
 ## Güvenlik ve sınırlar
 
-Hepsi sunucuda zorlanır: sayfa 50 KB, sayfa başına son 20 sürüm, öğrenci başına 5 bekleyen öneri, toplam 500 sayfa. Sonuçlanmış önerilerden öğrenci başına son 20'si saklanır.
+Hepsi sunucuda zorlanır: sayfa 100 KB, öğrenci başına 5 bekleyen öneri. Toplam sayfa sayısı sınırsızdır. Sonuçlanmış önerilerden öğrenci başına son 20'si saklanır.
 
 - Markdown'da ham HTML işlenmez, resim gösterilmez; bağlantılar yalnız `http`, `https`, `/p/<no>` ve sayfa içi çapa.
 - Şifreler bcrypt; en az 12 karakter, en çok 72 bayt, harf ve rakam. Girişte 15 dakikada 5 hatalı deneme.
@@ -99,6 +99,8 @@ Hepsi sunucuda zorlanır: sayfa 50 KB, sayfa başına son 20 sürüm, öğrenci 
 - Deneme sayaçları bellektedir: sunucu yeniden başlayınca sıfırlanır; birden fazla sunucu örneğinde paylaşılmaz.
 - Kaydedilmemiş yazı varken bağlantıya tıklama, arama penceresi ve sekme kapatma sorulur; tarayıcının **geri** düğmesi sorulmaz.
 - Arama kelime parçası eşleştirir; yazım hatasını tolere etmez.
-- En kötü durumda (500 sayfa × 20 sürüm × 50 KB) 500 MB sınırına ulaşılır; admin panelindeki göstergeyi izleyin.
+- Sayfa sayısı sınırsız olduğundan 500 MB'lık veritabanı kuramsal olarak dolabilir; admin panelindeki göstergeyi izleyin.
+- Yanlış bir düzenleme geri alınamaz (geçmiş yoktur).
+- PDF'de emojiler görünmeyebilir; kod blokları eşaralıklı yazı tipiyle basılmaz.
 - Ücretsiz planlarda Render boşta uyur, Supabase uzun süre kullanılmayan projeyi duraklatır.
 - Yedekleme bu projede yoktur; Supabase'in yedek seçeneklerini kontrol edin.

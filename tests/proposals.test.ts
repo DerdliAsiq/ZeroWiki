@@ -33,8 +33,7 @@ test('öğrenci önerisi onaya kadar yayımlanmaz; onayda yazar öğrenci kalır
   await editor.api.proposals.approve.mutate({ id });
   const page = await student.api.pages.get.query({ id: pageId });
   expect([page.content, page.version]).toEqual(['təzə', 2]);
-  const [latest] = await student.api.pages.history.query({ id: pageId });
-  expect([latest!.authorName, latest!.approvedByName]).toEqual([student.user.name, editor.user.name]);
+  expect((await student.api.pages.get.query({ id: pageId })).updatedByName).toBe(student.user.name);
   expect((await student.api.proposals.mine.query())[0]!.status).toBe('approved');
   expect(await code(editor.api.proposals.approve.mutate({ id }))).toBe('NOT_FOUND');
 });
@@ -63,7 +62,6 @@ test('yetkiler: öğrenci onaylayamaz, başkasının önerisini göremez ve geri
   expect(await code(student.api.proposals.approve.mutate({ id }))).toBe('FORBIDDEN');
   expect(await code(student.api.proposals.reject.mutate({ id, reason: 'səbəb' }))).toBe('FORBIDDEN');
   expect(await code(student.api.proposals.pending.query())).toBe('FORBIDDEN');
-  expect(await code(student.api.pages.revert.mutate({ id: pageId, version: 1, baseVersion: 1 }))).toBe('FORBIDDEN');
   expect(await code(other.api.proposals.get.query({ id }))).toBe('NOT_FOUND');
   expect(await code(other.api.proposals.withdraw.mutate({ id }))).toBe('NOT_FOUND');
   expect(await other.api.proposals.mine.query()).toEqual([]);
@@ -99,18 +97,10 @@ test('eskimiş sürüme öneri gönderilemez ve eskimiş öneri onaylanamaz', as
   expect((await editor.api.pages.get.query({ id: pageId })).content).toBe('editor');
 });
 
-test('son 20 sürüm tutulur; eski sürüme dönüş yeni sürüm yaratır', async () => {
-  const pageId = await newPage('v1');
-  for (let v = 1; v < 23; v++) await editor.api.pages.update.mutate({ ...fields(`v${v + 1}`), id: pageId, baseVersion: v });
-  const history = await editor.api.pages.history.query({ id: pageId });
-  expect(history.map((r) => r.version)).toEqual(Array.from({ length: 20 }, (_, i) => 23 - i));
-
-  expect(await code(editor.api.pages.revert.mutate({ id: pageId, version: 10, baseVersion: 22 }))).toBe('CONFLICT');
-  await editor.api.pages.revert.mutate({ id: pageId, version: 10, baseVersion: 23 });
-  const page = await editor.api.pages.get.query({ id: pageId });
-  expect([page.content, page.version]).toEqual(['v10', 24]);
-  const revision = await editor.api.pages.revision.query({ id: pageId, version: 24 });
-  expect([revision.previous?.content, revision.current.content]).toEqual(['v23', 'v10']);
+test('100 KB metin kaydedilir; bir bayt fazlası reddedilir', async () => {
+  // Tırnaklar JSON'da iki katına çıkar: istek gövdesi sınırı da sınanır.
+  const pageId = await newPage('"'.repeat(100 * 1024));
+  expect(await code(editor.api.pages.update.mutate({ ...fields('"'.repeat(100 * 1024 + 1)), id: pageId, baseVersion: 1 }))).toBe('BAD_REQUEST');
 });
 
 test('silinen sayfanın bekleyen önerisi reddedilmiş olur', async () => {

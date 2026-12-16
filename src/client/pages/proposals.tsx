@@ -86,12 +86,16 @@ export function ProposalView({ id, user }: { id: number; user: User }) {
         </Alert>
       )}
 
-      <h2>Dəyişikliklər</h2>
-      {p.base && p.base.title !== p.title && <p>Başlıq: {p.base.title} → {p.title}</p>}
-      {p.base && p.base.categoryId !== p.categoryId
-        ? <p>Kateqoriya: {category(p.base.categoryId)} → {category(p.categoryId)}</p>
-        : isNew && <p>Kateqoriya: {category(p.categoryId)}</p>}
-      <Diff before={p.base?.content ?? ''} after={p.content} />
+      {p.status === 'pending' && (
+        <>
+        <h2>Dəyişikliklər</h2>
+        {p.base && p.base.title !== p.title && <p>Başlıq: {p.base.title} → {p.title}</p>}
+        {p.base && p.base.categoryId !== p.categoryId
+          ? <p>Kateqoriya: {category(p.base.categoryId)} → {category(p.categoryId)}</p>
+          : isNew && <p>Kateqoriya: {category(p.categoryId)}</p>}
+        <Diff before={p.base?.content ?? ''} after={p.content} />
+        </>
+      )}
       <h2>Görünüş</h2>
       <div className="rounded-md border bg-card p-4"><Markdown>{p.content}</Markdown></div>
 

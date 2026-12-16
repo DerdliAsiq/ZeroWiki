@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { byteLength, LIMITS } from '../../shared/rules.ts';
 import { Diff } from '../components/Diff.tsx';
+import { DownloadMenu } from '../components/DownloadMenu.tsx';
 import { Editor } from '../components/Editor.tsx';
 import { Markdown } from '../components/Markdown.tsx';
 import { type Output, trpc, type User } from '../trpc.ts';
@@ -92,7 +93,7 @@ export function PageView({ id, user }: { id: number; user: User | null }) {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   }, [page.data?.content]);
   if (!page.data) return page.error ? <ErrorText error={page.error} /> : <p role="status">Yüklənir…</p>;
-  const { title, content, version, updatedAt, updatedByName, categoryId } = page.data;
+  const { title, content, updatedAt, updatedByName, categoryId } = page.data;
 
   return (
     <article className="space-y-6">
@@ -100,21 +101,21 @@ export function PageView({ id, user }: { id: number; user: User | null }) {
         <p className="font-mono text-sm text-neon-green">{categoryName(categories.data ?? [], categoryId)}</p>
         <h1 className="text-4xl">{title}</h1>
         <p className="text-sm text-muted-foreground">
-          Versiya {version}, {updatedByName}, {formatDate(updatedAt)}
+          {updatedByName}, {formatDate(updatedAt)}
         </p>
-        {user && <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm"><Link href={`/p/${id}/edit`}>{canEdit(user) ? 'Redaktə et' : 'Dəyişiklik təklif et'}</Link></Button>
-          <Button asChild size="sm" variant="outline"><Link href={`/p/${id}/history`}>Tarixçə</Link></Button>
-          {user.role === 'admin' && (
+        <div className="flex flex-wrap gap-2">
+          {user && <Button asChild size="sm"><Link href={`/p/${id}/edit`}>{canEdit(user) ? 'Redaktə et' : 'Dəyişiklik təklif et'}</Link></Button>}
+          <DownloadMenu title={title} byline={`${updatedByName}, ${formatDate(updatedAt)}`} content={content} body={body} />
+          {user?.role === 'admin' && (
             <Confirm
               trigger={<Button size="sm" variant="outline">Sil</Button>}
               title="Səhifə silinsin?"
-              description={`"${title}" və bütün versiyaları həmişəlik silinəcək.`}
+              description={`"${title}" həmişəlik silinəcək.`}
               action="Sil"
               onConfirm={() => remove.mutate({ id })}
             />
           )}
-        </div>}
+        </div>
       </header>
       <ErrorText error={remove.error} />
       <div className="flex flex-col gap-6 xl:flex-row-reverse xl:justify-between">
@@ -148,8 +149,8 @@ function Conflict({ pageId, draft, onContinue }: { pageId: number; draft: Draft;
     <section role="alert" className="space-y-3 rounded-md border-2 border-destructive p-4">
       <h2>Səhifə siz redaktə edərkən dəyişdirilib</h2>
       <p>
-        {updatedByName} yeni versiya ({version}) yazıb. Mətniniz saxlanmayıb, amma aşağıdakı sahədə qalır. “−” ilə işarələnən
-        sətirlər cari versiyada var, sizin mətninizdə yoxdur: lazım olanları mətninizə əlavə edin.
+        {updatedByName} səhifəni dəyişib. Mətniniz saxlanmayıb, amma aşağıdakı sahədə qalır. “−” ilə işarələnən
+        sətirlər cari mətndə var, sizin mətninizdə yoxdur: lazım olanları mətninizə əlavə edin.
       </p>
       {title !== draft.title && <p>Cari başlıq: {title}</p>}
       <Diff before={content} after={draft.content} />

@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, ne, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { LIMITS } from '../../shared/rules.ts';
 import { audit, db, type Tx } from '../db/index.ts';
-import { pages, proposals, revisions, users } from '../db/schema.ts';
+import { pages, proposals, users } from '../db/schema.ts';
 import { adminProcedure, protectedProcedure, router, studentProcedure } from '../trpc.ts';
 import { checkCategory, conflict, createPage, pageFields, updatePage } from './pages.ts';
 
@@ -93,11 +93,8 @@ export const proposalsRouter = router({
     const { proposal, authorName } = row;
 
     const [page] = proposal.pageId ? await db.select().from(pages).where(eq(pages.id, proposal.pageId)) : [];
-    // Fark, önerinin dayandığı sürüme göre; o sürüm artık yoksa güncel metne göre.
-    const [revision] = page && proposal.baseVersion
-      ? await db.select().from(revisions).where(and(eq(revisions.pageId, page.id), eq(revisions.version, proposal.baseVersion)))
-      : [];
-    const source = revision ?? page;
+    // Geçmiş saklanmadığı için fark yalnız bekleyen öneride, güncel metne göre gösterilir.
+    const source = proposal.status === 'pending' ? page : undefined;
     return {
       ...proposal,
       authorName,
@@ -116,8 +113,8 @@ export const proposalsRouter = router({
       const p = await resolve(tx, input.id, { status: 'approved', reviewerId: ctx.user.id });
       const fields = { title: p.title, categoryId: p.categoryId, content: p.content };
       const page = p.baseVersion === null
-        ? await createPage(tx, fields, p.authorId, ctx.user.id)
-        : await updatePage(tx, p.pageId!, p.baseVersion, fields, p.authorId, ctx.user.id);
+        ? await createPage(tx, fields, p.authorId)
+        : await updatePage(tx, p.pageId!, p.baseVersion, fields, p.authorId);
       await tx.update(proposals).set({ pageId: page.id }).where(eq(proposals.id, p.id));
       await audit(tx, ctx.user.id, 'approve_proposal', { proposalId: p.id, pageId: page.id, title: p.title });
       return { pageId: page.id };

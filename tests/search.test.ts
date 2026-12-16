@@ -42,7 +42,7 @@ test('son değişiklikler en yeniden başlar ve yazarı gösterir', async () => 
   const { id } = await editor.api.pages.create.mutate({ title: 'Jurnal', content: 'ilk', categoryId: null });
   await editor.api.pages.update.mutate({ id, baseVersion: 1, title: 'Jurnal', categoryId: null, content: 'yeni' });
   const [latest] = await student.api.pages.recent.query();
-  expect(latest).toMatchObject({ pageId: id, version: 2, authorName: editor.user.name });
+  expect(latest).toMatchObject({ pageId: id, title: 'Jurnal', authorName: editor.user.name });
 });
 
 test('denetim kaydı ve kullanım göstergesi yalnız admine açık', async () => {

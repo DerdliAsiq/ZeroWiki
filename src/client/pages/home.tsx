@@ -49,9 +49,9 @@ function RecentTerminal() {
         <ErrorText error={recent.error} />
         <ul>
           {recent.data?.slice(0, 6).map((c, i) => (
-            <li key={`${c.pageId}-${c.version}`} className={`glow-row py-1.5 ${i > 3 ? 'hidden sm:list-item' : ''}`}>
+            <li key={c.pageId} className={`glow-row py-1.5 ${i > 3 ? 'hidden sm:list-item' : ''}`}>
               <Link href={`/p/${c.pageId}`} className="hover:text-primary">{c.title}</Link>
-              <span className="block text-xs text-muted-foreground">{c.authorName}, {formatDate(c.createdAt)}</span>
+              <span className="block text-xs text-muted-foreground">{c.authorName}, {formatDate(c.updatedAt)}</span>
             </li>
           ))}
         </ul>

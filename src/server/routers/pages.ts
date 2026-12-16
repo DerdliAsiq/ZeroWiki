@@ -1,11 +1,10 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, count, desc, eq, getTableColumns, lte, type SQL, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, count, desc, eq, getTableColumns, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { byteLength, fold, LIMITS } from '../../shared/rules.ts';
 import { hit } from '../auth.ts';
 import { audit, db, type Tx } from '../db/index.ts';
-import { categories, feedbackKind, pageFeedback, pages, proposals, revisions, users } from '../db/schema.ts';
+import { categories, feedbackKind, pageFeedback, pages, proposals, users } from '../db/schema.ts';
 import { adminProcedure, protectedProcedure, publicProcedure, router } from '../trpc.ts';
 
 // Postgres metinde NUL karakteri kabul etmez.
@@ -13,7 +12,7 @@ const noNul = (s: string) => !s.includes('\0');
 export const pageFields = z.object({
   title: z.string().trim().min(2, 'Başlıq ən azı 2 simvol olmalıdır').max(150).refine(noNul),
   categoryId: z.int().positive().nullable(),
-  content: z.string().refine((s) => byteLength(s) <= LIMITS.pageBytes, 'Səhifə 50 KB-dan böyükdür').refine(noNul),
+  content: z.string().refine((s) => byteLength(s) <= LIMITS.pageBytes, `Səhifə ${LIMITS.pageBytes / 1024} KB-dan böyükdür`).refine(noNul),
 });
 type PageFields = z.infer<typeof pageFields>;
 
@@ -30,27 +29,14 @@ export async function checkCategory(tx: Tx | typeof db, categoryId: number | nul
 
 const searchText = (f: PageFields) => fold(`${f.title}\n${f.content}`);
 
-async function saveRevision(tx: Tx, page: typeof pages.$inferSelect, authorId: number, approvedById: number | null) {
-  const { id: pageId, version, title, categoryId, content } = page;
-  await tx.insert(revisions).values({ pageId, version, title, categoryId, content, authorId, approvedById });
-  await tx.delete(revisions).where(and(eq(revisions.pageId, pageId), lte(revisions.version, version - LIMITS.versionsPerPage)));
-}
-
-export async function createPage(tx: Tx, fields: PageFields, authorId: number, approvedById: number | null = null) {
-  // Sayma ve ekleme tek sırada: aynı anda gelen istekler sınırı aşamasın.
-  await tx.execute(sql`select pg_advisory_xact_lock(1)`);
-  const [total] = await tx.select({ n: count() }).from(pages);
-  if (total!.n >= LIMITS.pages) {
-    throw new TRPCError({ code: 'BAD_REQUEST', message: `Səhifə limiti dolub (${LIMITS.pages})` });
-  }
+export async function createPage(tx: Tx, fields: PageFields, authorId: number) {
   await checkCategory(tx, fields.categoryId);
   const [page] = await tx.insert(pages).values({ ...fields, searchText: searchText(fields), updatedBy: authorId }).returning();
-  await saveRevision(tx, page!, authorId, approvedById);
   return page!;
 }
 
-/** Sayfa baseVersion'dan beri değiştiyse CONFLICT; önceki kayıt sessizce ezilmez. */
-export async function updatePage(tx: Tx, id: number, baseVersion: number, fields: PageFields, authorId: number, approvedById: number | null = null) {
+/** Sayfa baseVersion'dan beri değiştiyse CONFLICT; önceki kayıt sessizce ezilmez. Eski metin saklanmaz. */
+export async function updatePage(tx: Tx, id: number, baseVersion: number, fields: PageFields, authorId: number) {
   await checkCategory(tx, fields.categoryId);
   const [page] = await tx
     .update(pages)
@@ -63,7 +49,6 @@ export async function updatePage(tx: Tx, id: number, baseVersion: number, fields
   }
   // Sayfa yeniden yazıldı: eski "köhnəlib" şikâyetleri karşılandı sayılır.
   await tx.delete(pageFeedback).where(and(eq(pageFeedback.pageId, id), eq(pageFeedback.kind, 'outdated')));
-  await saveRevision(tx, page, authorId, approvedById);
   return page;
 }
 
@@ -150,23 +135,15 @@ export const pagesRouter = router({
       .limit(100),
   ),
 
-  recent: publicProcedure.query(() => {
-    const approver = alias(users, 'approver');
-    return db
-      .select({
-        pageId: revisions.pageId,
-        version: revisions.version,
-        title: revisions.title,
-        createdAt: revisions.createdAt,
-        authorName: users.name,
-        approvedByName: approver.name,
-      })
-      .from(revisions)
-      .innerJoin(users, eq(users.id, revisions.authorId))
-      .leftJoin(approver, eq(approver.id, revisions.approvedById))
-      .orderBy(desc(revisions.createdAt), desc(revisions.id))
-      .limit(30);
-  }),
+  // Sayfa başına yalnız son değişiklik: geçmiş saklanmaz.
+  recent: publicProcedure.query(() =>
+    db
+      .select({ pageId: pages.id, title: pages.title, updatedAt: pages.updatedAt, authorName: users.name })
+      .from(pages)
+      .innerJoin(users, eq(users.id, pages.updatedBy))
+      .orderBy(desc(pages.updatedAt), desc(pages.id))
+      .limit(30),
+  ),
 
   create: adminProcedure.input(pageFields).mutation(({ ctx, input }) =>
     db.transaction(async (tx) => ({ id: (await createPage(tx, input, ctx.user.id)).id })),
@@ -176,47 +153,6 @@ export const pagesRouter = router({
     .input(pageFields.extend({ id: z.int().positive(), baseVersion: z.int().positive() }))
     .mutation(({ ctx, input: { id, baseVersion, ...fields } }) =>
       db.transaction(async (tx) => ({ version: (await updatePage(tx, id, baseVersion, fields, ctx.user.id)).version })),
-    ),
-
-  history: protectedProcedure.input(byId).query(({ input }) => {
-    const approver = alias(users, 'approver');
-    return db
-      .select({
-        version: revisions.version,
-        title: revisions.title,
-        createdAt: revisions.createdAt,
-        authorName: users.name,
-        approvedByName: approver.name,
-      })
-      .from(revisions)
-      .innerJoin(users, eq(users.id, revisions.authorId))
-      .leftJoin(approver, eq(approver.id, revisions.approvedById))
-      .where(eq(revisions.pageId, input.id))
-      .orderBy(desc(revisions.version));
-  }),
-
-  revision: protectedProcedure.input(byId.extend({ version: z.int().positive() })).query(async ({ input }) => {
-    const [current, previous] = await db
-      .select({ version: revisions.version, title: revisions.title, content: revisions.content })
-      .from(revisions)
-      .where(and(eq(revisions.pageId, input.id), lte(revisions.version, input.version)))
-      .orderBy(desc(revisions.version))
-      .limit(2);
-    if (current?.version !== input.version) throw new TRPCError({ code: 'NOT_FOUND', message: 'Versiya tapılmadı' });
-    return { current, previous: previous ?? null };
-  }),
-
-  // Eski başlık ve metin yeni bir sürüm olarak yazılır; kategori değişmez.
-  revert: adminProcedure
-    .input(byId.extend({ version: z.int().positive(), baseVersion: z.int().positive() }))
-    .mutation(({ ctx, input }) =>
-      db.transaction(async (tx) => {
-        const [old] = await tx.select().from(revisions).where(and(eq(revisions.pageId, input.id), eq(revisions.version, input.version)));
-        const [page] = await tx.select().from(pages).where(eq(pages.id, input.id));
-        if (!old || !page) throw new TRPCError({ code: 'NOT_FOUND', message: 'Versiya tapılmadı' });
-        const fields = { title: old.title, content: old.content, categoryId: page.categoryId };
-        return { version: (await updatePage(tx, input.id, input.baseVersion, fields, ctx.user.id)).version };
-      }),
     ),
 
   delete: adminProcedure.input(byId).mutation(({ ctx, input }) =>

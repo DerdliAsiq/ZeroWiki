@@ -53,18 +53,6 @@ export const pages = pgTable('pages', {
   updatedBy: integer('updated_by').notNull().references(() => users.id),
 });
 
-export const revisions = pgTable('revisions', {
-  id: serial('id').primaryKey(),
-  pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
-  version: integer('version').notNull(),
-  title: text('title').notNull(),
-  categoryId: integer('category_id'),
-  content: text('content').notNull(),
-  authorId: integer('author_id').notNull().references(() => users.id),
-  approvedById: integer('approved_by_id').references(() => users.id),
-  createdAt: createdAt(),
-}, (t) => [unique('revisions_page_version').on(t.pageId, t.version)]);
-
 export const proposals = pgTable('proposals', {
   id: serial('id').primaryKey(),
   authorId: integer('author_id').notNull().references(() => users.id),

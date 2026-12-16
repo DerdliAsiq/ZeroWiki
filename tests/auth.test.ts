@@ -137,6 +137,6 @@ test('public şemasındaki her tabloda RLS açık, anon ve authenticated yetkisi
     from pg_class c cross join (values ('anon'), ('authenticated')) r(role)
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
     group by 1, 2`);
-  expect(rows.length).toBe(9);
+  expect(rows.length).toBe(8);
   for (const row of rows) expect(row).toMatchObject({ rls: true, open: false });
 });

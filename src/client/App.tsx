@@ -10,7 +10,6 @@ import { Audit, ROLE_NAMES, Users } from './pages/admin.tsx';
 import { ChangePassword, Login, Register } from './pages/auth.tsx';
 import { Outdated, Recent, Search } from './pages/browse.tsx';
 import { Categories } from './pages/categories.tsx';
-import { History, Revision } from './pages/history.tsx';
 import { Home } from './pages/home.tsx';
 import { ProposalList, ProposalView } from './pages/proposals.tsx';
 import { canEdit, EditPage, NewPage, PageView } from './pages/wiki.tsx';
@@ -136,14 +135,8 @@ export function App() {
         <Route path="/"><Home user={user} onSearch={() => setSearching(true)} /></Route>
         <Route path="/p/:id">{({ id }) => <Docs><PageView key={id} id={Number(id)} user={user} /></Docs>}</Route>
         <Route path="/search" component={Search} />
-        <Route path="/recent"><Recent member={!!user} /></Route>
+        <Route path="/recent" component={Recent} />
         {user && <Route path="/p/:id/edit">{({ id }) => <EditPage key={id} id={Number(id)} user={user} />}</Route>}
-        {user && <Route path="/p/:id/history">{({ id }) => <Docs><History id={Number(id)} /></Docs>}</Route>}
-        {user && (
-          <Route path="/p/:id/history/:version">
-            {({ id, version }) => <Docs><Revision key={`${id}-${version}`} id={Number(id)} version={Number(version)} user={user} /></Docs>}
-          </Route>
-        )}
         {user && <Route path="/new"><NewPage user={user} /></Route>}
         {user && <Route path="/proposals"><ProposalList user={user} /></Route>}
         {user && <Route path="/proposals/:id">{({ id }) => <ProposalView key={id} id={Number(id)} user={user} />}</Route>}

@@ -16,6 +16,6 @@ export const adminRouter = router({
 
   usage: adminProcedure.query(async () => {
     const [row] = await db.execute<{ bytes: string }>(sql`select pg_database_size(current_database()) as bytes`);
-    return { bytes: Number(row!.bytes), maxBytes: LIMITS.dbBytes, pages: await db.$count(pages), maxPages: LIMITS.pages };
+    return { bytes: Number(row!.bytes), maxBytes: LIMITS.dbBytes, pages: await db.$count(pages) };
   }),
 });

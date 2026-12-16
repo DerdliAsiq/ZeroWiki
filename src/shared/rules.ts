@@ -1,10 +1,8 @@
 // Sunucu ve arayüzün ortak kuralları. Sınırlar her zaman sunucuda zorlanır.
 export const LIMITS = {
-  pageBytes: 50 * 1024,
-  versionsPerPage: 20,
+  pageBytes: 100 * 1024,
   pendingPerStudent: 5,
   resolvedPerStudent: 20,
-  pages: 500,
   dbBytes: 500 * 1024 * 1024,
 };
 

@@ -68,7 +68,7 @@ test('sayfayı yalnız admin siler ve silme denetim kaydında kalır', async () 
   expect(rows).toContainEqual({ action: 'delete_page', title: 'Silinəcək' });
 });
 
-test('50 KB sınırı bayt olarak uygulanır', async () => {
+test('100 KB sınırı bayt olarak uygulanır', async () => {
   const limit = 'ə'.repeat(50 * 1024); // UTF-8'de tam 102400 bayt
   const { id } = await editor.api.pages.create.mutate(page({ content: limit }));
   expect(await code(editor.api.pages.create.mutate(page({ content: `${limit}a` })))).toBe('BAD_REQUEST');
